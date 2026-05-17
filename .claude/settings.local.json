@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(claude-api)",
+      "Skill(claude-api:*)",
+      "Bash(python3 -c \"import secrets; print\\(secrets.token_hex\\(32\\)\\)\")",
+      "Read(//Library/Frameworks/Python.framework/Versions/**)",
+      "Bash(brew list *)",
+      "Bash(lsof -ti:8000)",
+      "Bash(xargs kill -9)",
+      "Bash(cp \"/Users/anshsaini/Downloads/graphnova_final_logo.svg\" \"/Users/anshsaini/Desktop/Py/Graph nova/frontend/public/logo.svg\")",
+      "WebFetch(domain:api.anthropic.com)",
+      "Bash(cp \"/Users/anshsaini/.claude/projects/-Users-anshsaini-Desktop-Py-Graph-nova/f6d21b8e-7452-4512-aece-91ffc9ed56f1/tool-results/webfetch-1778638675725-2w94d3.bin\" /tmp/design.gz)",
+      "Bash(gunzip -f /tmp/design.gz)",
+      "Read(//tmp/**)",
+      "Read(//private/tmp/**)",
+      "Bash(tar xf *)",
+      "Bash(npm install *)",
+      "Bash(cp \"/Users/anshsaini/.claude/projects/-Users-anshsaini-Desktop-Py-Graph-nova/f6d21b8e-7452-4512-aece-91ffc9ed56f1/tool-results/webfetch-1778641251774-3tagm4.bin\" /tmp/login-design.gz)",
+      "Bash(gunzip -f login-design.gz)",
+      "Bash(cp \"/Users/anshsaini/.claude/projects/-Users-anshsaini-Desktop-Py-Graph-nova/f6d21b8e-7452-4512-aece-91ffc9ed56f1/tool-results/webfetch-1778815018315-19jhct.bin\" /tmp/dashboard-design.gz)",
+      "Bash(gunzip -f /tmp/dashboard-design.gz)",
+      "Bash(mkdir -p /tmp/dashboard-extracted && tar xf /tmp/dashboard-design -C /tmp/dashboard-extracted && find /tmp/dashboard-extracted -type f | sort)",
+      "Bash(npx vite *)",
+      "Bash(python -c ' *)",
+      "Bash(python3 -c ' *)",
+      "Bash(python3 -c \"import fastapi, uvicorn\")",
+      "Bash(ls \"/Users/anshsaini/Desktop/Py/Graph nova/backend/\" && ls \"/Users/anshsaini/Desktop/Py/\" | head -20)"
+    ]
+  }
+}
