@@ -13,7 +13,13 @@ app = FastAPI(title="GraphNova API", description="AI-Powered Trading Journal", v
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "https://graph-nova.vercel.app",
+        "https://graphnova.co.in",
+        "https://www.graphnova.co.in",
+    ],
     allow_credentials=True, allow_methods=["*"], allow_headers=["*"],
 )
 
