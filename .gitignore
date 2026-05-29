@@ -1,0 +1,35 @@
+# ── Dependencies ─────────────────────────────────────────────
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Environment / secrets ─────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Databases ────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Build outputs ────────────────────────────────────────────
+frontend/dist/
+build/
+
+# ── OS / editor ──────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ── Logs ─────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Claude ───────────────────────────────────────────────────
+.claude/

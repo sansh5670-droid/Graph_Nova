@@ -12,11 +12,17 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     username = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
-    created_at = Column(DateTime, server_default=func.now())
+    initial_capital = Column(Float, nullable=True, default=0.0)
+    referral_code   = Column(String, unique=True, nullable=True)
+    referred_by_id  = Column(Integer, ForeignKey("users.id"), nullable=True)
+    plan            = Column(String, nullable=False, default="free")  # free | pro
+    created_at      = Column(DateTime, server_default=func.now())
     trades = relationship("Trade", back_populates="user", cascade="all, delete-orphan")
     morning_briefs = relationship("MorningBrief", back_populates="user", cascade="all, delete-orphan")
     strategies = relationship("Strategy", back_populates="user", cascade="all, delete-orphan")
     journals = relationship("Journal", back_populates="user", cascade="all, delete-orphan")
+    broker_connections = relationship("BrokerConnection", back_populates="user", cascade="all, delete-orphan")
+    checklist_items    = relationship("ChecklistItem",    back_populates="user", cascade="all, delete-orphan")
 
 class Trade(Base):
     __tablename__ = "trades"
@@ -29,8 +35,10 @@ class Trade(Base):
     direction = Column(String, nullable=False)
     entry_price = Column(Float, nullable=False)
     exit_price = Column(Float, nullable=False)
+    stop_loss = Column(Float, nullable=True)
     quantity = Column(Float, nullable=False)
     pnl = Column(Float, nullable=False)
+    fees = Column(Float, nullable=True, default=0.0)
     strategy = Column(String, nullable=True)
     outcome = Column(String, nullable=False)
     emotion = Column(String, nullable=True)
@@ -72,11 +80,34 @@ class Journal(Base):
     created_at = Column(DateTime, server_default=func.now())
     user = relationship("User", back_populates="journals")
 
+class ChecklistItem(Base):
+    __tablename__ = "checklist_items"
+    id         = Column(Integer, primary_key=True, index=True)
+    user_id    = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    text       = Column(String, nullable=False)
+    category   = Column(String, nullable=False, default="pre")  # pre | during | post
+    position   = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, server_default=func.now())
+    user       = relationship("User", back_populates="checklist_items")
+
+class BrokerConnection(Base):
+    __tablename__ = "broker_connections"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    broker = Column(String, nullable=False)   # "dhan" | "upstox" | "angelone" | "delta"
+    credentials = Column(Text, nullable=False)  # JSON string
+    last_synced_at = Column(DateTime, nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, server_default=func.now())
+    user = relationship("User", back_populates="broker_connections")
+
+
 # Pydantic Schemas
 class UserCreate(BaseModel):
     email: str
     username: str
     password: str
+    referral_code: Optional[str] = None
 
 class UserLogin(BaseModel):
     email: str
@@ -86,6 +117,7 @@ class UserResponse(BaseModel):
     id: int
     email: str
     username: str
+    plan: str = "free"
     created_at: datetime
     class Config:
         from_attributes = True
@@ -102,7 +134,9 @@ class TradeCreate(BaseModel):
     direction: str
     entry_price: float
     exit_price: float
+    stop_loss: Optional[float] = None
     quantity: float
+    fees: Optional[float] = 0.0
     strategy: Optional[str] = None
     emotion: Optional[str] = None
     rule_violation: Optional[str] = None
@@ -119,8 +153,10 @@ class TradeResponse(BaseModel):
     direction: str
     entry_price: float
     exit_price: float
+    stop_loss: Optional[float] = None
     quantity: float
     pnl: float
+    fees: Optional[float] = 0.0
     strategy: Optional[str] = None
     outcome: str
     emotion: Optional[str] = None
@@ -176,6 +212,21 @@ class JournalResponse(BaseModel):
     description: Optional[str] = None
     color: str
     is_default: bool
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+
+class BrokerConnectRequest(BaseModel):
+    broker: str
+    credentials: dict   # varies by broker
+
+
+class BrokerConnectionResponse(BaseModel):
+    id: int
+    broker: str
+    is_active: bool
+    last_synced_at: Optional[datetime] = None
     created_at: datetime
     class Config:
         from_attributes = True

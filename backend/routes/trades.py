@@ -20,13 +20,16 @@ def get_outcome(pnl: float) -> str:
 
 @router.post("", response_model=TradeResponse, status_code=status.HTTP_201_CREATED)
 def create_trade(data: TradeCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    pnl = calculate_pnl(data.direction, data.entry_price, data.exit_price, data.quantity)
+    gross_pnl = calculate_pnl(data.direction, data.entry_price, data.exit_price, data.quantity)
+    fees = round(data.fees or 0.0, 2)
+    net_pnl = round(gross_pnl - fees, 2)
     trade = Trade(
         user_id=current_user.id, journal_id=data.journal_id,
         date=data.date, instrument=data.instrument.upper(),
         trade_type=data.trade_type.lower(), direction=data.direction.lower(),
-        entry_price=data.entry_price, exit_price=data.exit_price, quantity=data.quantity,
-        pnl=round(pnl, 2), strategy=data.strategy, outcome=get_outcome(pnl),
+        entry_price=data.entry_price, exit_price=data.exit_price,
+        stop_loss=data.stop_loss, quantity=data.quantity,
+        pnl=net_pnl, fees=fees, strategy=data.strategy, outcome=get_outcome(net_pnl),
         emotion=data.emotion, rule_violation=data.rule_violation, notes=data.notes,
     )
     db.add(trade); db.commit(); db.refresh(trade)

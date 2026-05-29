@@ -1,19 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMarketData } from '../hooks/useMarketData.js'
+import LogoMark from './LogoMark.jsx'
 import '../landing.css'
-
-function BrandMark() {
-  return (
-    <svg viewBox="0 0 32 32" fill="none" width="100%" height="100%">
-      <rect x="3" y="20" width="4" height="8" rx="1" fill="#9FE1CB" opacity=".55"/>
-      <rect x="10" y="15" width="4" height="13" rx="1" fill="#5DCAA5" opacity=".8"/>
-      <rect x="17" y="10" width="4" height="18" rx="1" fill="#1D9E75"/>
-      <rect x="24" y="5" width="4" height="23" rx="1" fill="#0F6E56"/>
-      <circle cx="26" cy="3" r="2" fill="#5DCAA5"/>
-    </svg>
-  )
-}
 
 function fmtPrice(price) {
   return price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -195,7 +184,7 @@ export default function LandingPage() {
       <nav className="lnav">
         <div className="lnav-inner">
           <a className="brand" href="#" onClick={e => e.preventDefault()}>
-            <span className="brand-mark"><BrandMark /></span>
+            <span className="brand-mark"><LogoMark size={32} /></span>
             <span className="brand-name">Graph<span className="nova">Nova</span></span>
           </a>
           <div className="lnav-links">
@@ -516,7 +505,7 @@ export default function LandingPage() {
         <div className="foot">
           <div className="col">
             <a className="brand" href="#" onClick={e => e.preventDefault()}>
-              <span className="brand-mark"><BrandMark /></span>
+              <span className="brand-mark"><LogoMark size={32} /></span>
               <span className="brand-name">Graph<span className="nova">Nova</span></span>
             </a>
             <p className="brand-blurb">The AI-powered trading journal for Indian markets. Built by traders, in Bengaluru.</p>

@@ -1,11 +1,24 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import Plot from 'react-plotly.js'
 import api from '../api.js'
 import { useJournal } from '../context/JournalContext.jsx'
+import { useSidebar } from '../context/SidebarContext.jsx'
 import { useMarketData } from '../hooks/useMarketData.js'
 import { useTheme } from '../hooks/useTheme.js'
+import ImportModal from './ImportModal.jsx'
+import BrokerSettings from './BrokerSettings.jsx'
+import LogoMark from './LogoMark.jsx'
 
 /* ── Helpers ──────────────────────────────────────────────────── */
+function hexToRgba(hex, a = 1) {
+  const h = hex.replace('#', '')
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h
+  const r = parseInt(full.slice(0, 2), 16)
+  const g = parseInt(full.slice(2, 4), 16)
+  const b = parseInt(full.slice(4, 6), 16)
+  return `rgba(${r},${g},${b},${a})`
+}
+
 const fmtINR = (n) => {
   const neg = n < 0
   const abs = Math.abs(n)
@@ -141,19 +154,14 @@ function StatCard({ label, value, valueTone, sub, subTone, sparkline, delay = 0 
 
   return (
     <div
-      className="gn-reveal"
+      className="gn-reveal ds-spotlight gn-glass"
       style={{
-        background: 'var(--ds-surface)',
-        border: '1px solid var(--ds-border)',
-        borderRadius: 8,
+        borderRadius: 10,
         padding: 20,
         position: 'relative',
         overflow: 'hidden',
         animationDelay: `${delay}ms`,
-        transition: 'border-color 0.15s, background 0.15s',
       }}
-      onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--ds-border-strong)'}
-      onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--ds-border)'}
     >
       {sparkline && (
         <div style={{ position: 'absolute', right: 14, top: 14, opacity: 0.85 }}>
@@ -204,7 +212,6 @@ function StreakIndicator({ count, type }) {
 function StatsGrid({ stats }) {
   const totalPnl = useCountUp(stats?.total_pnl || 0)
   const winRate  = useCountUp(stats?.win_rate  || 0)
-  const avgPnl   = useCountUp(stats?.avg_pnl   || 0)
   const bestVal  = useCountUp(stats?.best_trade || 0)
 
   const streakType = stats?.streak_type || ''
@@ -212,19 +219,14 @@ function StatsGrid({ stats }) {
   const worstRaw = stats?.worst_trade || 0
 
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-      gap: 16,
-      marginBottom: 24,
-    }}>
+    <div className="ds-stats-grid">
       <StatCard
         delay={0}
         label="Total P&L"
         value={fmtINR(Math.round(totalPnl))}
-        valueTone="green"
+        valueTone={stats?.total_pnl >= 0 ? 'green' : 'red'}
         sub={stats?.total_trades ? `${stats.total_trades} trades logged` : 'No trades yet'}
-        subTone={stats?.total_pnl > 0 ? 'green' : 'none'}
+        subTone={stats?.total_pnl > 0 ? 'green' : stats?.total_pnl < 0 ? 'red' : 'none'}
       />
       <StatCard
         delay={60}
@@ -234,32 +236,18 @@ function StatsGrid({ stats }) {
       />
       <StatCard
         delay={120}
-        label="Avg P&L / Trade"
-        value={fmtINR(Math.round(avgPnl))}
-        valueTone={(stats?.avg_pnl || 0) >= 0 ? 'none' : 'red'}
-        sub="per trade"
-      />
-      <StatCard
-        delay={180}
         label="Current Streak"
-        value={streakCount ? `${streakCount}${streakType === 'win' ? 'W' : 'L'}` : '—'}
+        value={streakCount ? `${streakCount}` : '—'}
         valueTone={streakType === 'win' ? 'green' : streakType === 'loss' ? 'red' : 'none'}
         sub={streakType ? `${streakType} streak` : 'no streak'}
         sparkline={<StreakIndicator count={streakCount} type={streakType} />}
       />
       <StatCard
-        delay={240}
-        label="Best Trade"
-        value={stats?.best_trade ? fmtINR(Math.round(bestVal)) : '—'}
-        valueTone="green"
-        sub={stats?.best_trade_meta || ''}
-      />
-      <StatCard
-        delay={300}
-        label="Worst Trade"
-        value={worstRaw ? `−${fmtINR(Math.abs(worstRaw))}` : '—'}
-        valueTone={worstRaw ? 'red' : 'none'}
-        sub={stats?.worst_trade_meta || ''}
+        delay={180}
+        label="Profit Factor"
+        value={stats?.total_trades ? (stats.profit_factor != null ? stats.profit_factor.toFixed(2) : '—') : '—'}
+        valueTone={!stats?.total_trades ? 'none' : stats?.profit_factor >= 1.5 ? 'green' : stats?.profit_factor >= 1 ? 'none' : 'red'}
+        sub={!stats?.total_trades ? 'no data yet' : stats?.profit_factor >= 1.5 ? 'strong edge' : stats?.profit_factor >= 1 ? 'marginal edge' : 'losing system'}
       />
     </div>
   )
@@ -267,53 +255,38 @@ function StatsGrid({ stats }) {
 
 /* ── Equity curve ────────────────────────────────────────────── */
 function EquityCurve({ equity, theme }) {
-  const [range, setRange] = useState('M')
+  const [range, setRange] = useState('1M')
 
   const isLight = theme === 'light'
   const greenStroke = isLight ? '#0F6E56' : '#1D9E75'
-  const gridColor   = isLight ? '#e5e5e5' : '#1f1f1f'
   const tickColor   = isLight ? '#888888' : '#666666'
 
-  const latest = equity.length ? equity[equity.length - 1].cumulative_pnl : 0
-  const prev   = equity.length > 1 ? equity[equity.length - 2].cumulative_pnl : 0
-  const delta  = latest - prev
-  const deltaPct = prev ? ((delta / Math.abs(prev)) * 100).toFixed(2) : '0.00'
+  // Filter equity by selected range
+  const filtered = useMemo(() => {
+    if (equity.length < 2 || range === 'All') return equity
+    const now = new Date()
+    const days = range === '1W' ? 7 : range === '1M' ? 30 : 90
+    const cutoff = new Date(now - days * 86400000)
+    return equity.filter(p => new Date(p.date) >= cutoff)
+  }, [equity, range])
 
-  const data = [{
-    x: equity.map(p => p.date),
-    y: equity.map(p => p.cumulative_pnl),
-    type: 'scatter',
-    mode: 'lines+markers',
-    line: { color: greenStroke, width: 1.5, shape: 'spline', smoothing: 0.6 },
-    marker: { color: greenStroke, size: 0 },
-    fill: 'tozeroy',
-    fillcolor: isLight ? 'rgba(15,110,86,0.07)' : 'rgba(29,158,117,0.07)',
-    hovertemplate: '<b>%{x}</b><br>₹%{y:,}<extra></extra>',
-    hoverlabel: {
-      bgcolor: '#0a0a0a',
-      bordercolor: greenStroke,
-      font: { color: '#f0f0f0', size: 12 },
-    },
-  }]
+  // KPI calculations
+  const latest       = filtered.length ? filtered[filtered.length - 1].cumulative_pnl : 0
+  const startVal     = filtered.length ? filtered[0].cumulative_pnl : 0
+  const periodChange = latest - startVal
+  const periodPct    = startVal ? ((periodChange / Math.abs(startVal)) * 100).toFixed(1) : '0.0'
+  const peak         = filtered.reduce((m, p) => Math.max(m, p.cumulative_pnl), 0)
+  let runMax = -Infinity, maxDD = 0
+  filtered.forEach(p => {
+    if (p.cumulative_pnl > runMax) runMax = p.cumulative_pnl
+    const dd = p.cumulative_pnl - runMax
+    if (dd < maxDD) maxDD = dd
+  })
+  const peakIdx = filtered.length
+    ? filtered.reduce((bi, d, i, a) => d.cumulative_pnl > a[bi].cumulative_pnl ? i : bi, 0)
+    : 0
 
-  const layout = {
-    margin: { l: 56, r: 16, t: 8, b: 32 },
-    paper_bgcolor: 'rgba(0,0,0,0)',
-    plot_bgcolor:  'rgba(0,0,0,0)',
-    xaxis: {
-      showgrid: false, showline: false, zeroline: false,
-      tickfont: { color: tickColor, size: 11 },
-    },
-    yaxis: {
-      showgrid: false, zeroline: false, showline: false,
-      tickfont: { color: tickColor, size: 11 },
-      tickprefix: '₹', tickformat: ',.0f',
-    },
-    showlegend: false,
-    hovermode: 'x unified',
-  }
-
-  if (!equity.length) {
+  if (equity.length < 2) {
     return (
       <div className="gn-reveal" style={{
         background: 'var(--ds-surface)',
@@ -325,61 +298,286 @@ function EquityCurve({ equity, theme }) {
         color: 'var(--ds-text-muted)', fontSize: 13,
         transition: 'background 0.15s, border-color 0.15s',
       }}>
-        Log trades to see your equity curve
+        {equity.length === 1 ? 'Log one more trade to see your equity curve' : 'Log trades to see your equity curve'}
       </div>
     )
   }
 
+  // Build traces: layered fills + line + peak marker
+  const xs = filtered.map(p => p.date)
+  const ys = filtered.map(p => p.cumulative_pnl)
+  const fillAlphas = [0.18, 0.12, 0.07, 0.03]
+  const fillTraces = fillAlphas.map((a, i, arr) => ({
+    x: xs, y: ys,
+    type: 'scatter', mode: 'lines',
+    line: { width: 0, shape: 'spline', smoothing: 0.7 },
+    fill: 'tozeroy',
+    fillcolor: hexToRgba(greenStroke, a * (1 - i / arr.length / 2)),
+    hoverinfo: 'skip', showlegend: false,
+  }))
+  const lineTrace = {
+    x: xs, y: ys,
+    type: 'scatter', mode: 'lines',
+    line: { color: greenStroke, width: 2, shape: 'spline', smoothing: 0.7 },
+    hovertemplate: '<b>%{x}</b>  ₹%{y:,}<extra></extra>',
+    hoverlabel: { bgcolor: isLight ? '#ffffff' : '#0a0a0a', bordercolor: greenStroke, font: { color: isLight ? '#0a0a0a' : '#f0f0f0', size: 12 } },
+    showlegend: false,
+  }
+  const peakTrace = filtered.length ? {
+    x: [filtered[peakIdx].date],
+    y: [filtered[peakIdx].cumulative_pnl],
+    type: 'scatter', mode: 'markers',
+    marker: { color: greenStroke, size: 7, line: { width: 2, color: isLight ? '#fff' : '#0a0a0a' } },
+    hoverinfo: 'skip', showlegend: false,
+  } : null
+
+  const plotData = [...fillTraces, lineTrace, ...(peakTrace ? [peakTrace] : [])]
+
+  const layout = {
+    margin: { l: 56, r: 16, t: 28, b: 32 },
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor:  'rgba(0,0,0,0)',
+    xaxis: {
+      showgrid: false, showline: false, zeroline: false,
+      showspikes: false, tickfont: { color: tickColor, size: 11 }, ticks: '',
+      fixedrange: true,
+    },
+    yaxis: {
+      showgrid: false, zeroline: false, showline: false,
+      showspikes: false, tickfont: { color: tickColor, size: 11 },
+      tickprefix: '₹', tickformat: ',.0f', ticks: '',
+      fixedrange: true,
+    },
+    showlegend: false,
+    hovermode: 'closest',
+    dragmode: false,
+    shapes: ys.some(y => y < 0) || ys.some(y => y > 0) ? [{
+      type: 'line', xref: 'paper', yref: 'y',
+      x0: 0, x1: 1, y0: 0, y1: 0,
+      line: { color: 'rgba(150,150,150,0.35)', width: 1, dash: 'dot' },
+    }] : [],
+    annotations: filtered.length ? [{
+      x: filtered[peakIdx].date,
+      y: filtered[peakIdx].cumulative_pnl,
+      text: `Peak  ₹${filtered[peakIdx].cumulative_pnl.toLocaleString('en-IN')}`,
+      showarrow: false, yshift: 18,
+      font: { family: "'JetBrains Mono', monospace", size: 10, color: greenStroke },
+      bgcolor: isLight ? 'rgba(255,255,255,0.92)' : 'rgba(10,10,10,0.92)',
+      bordercolor: hexToRgba(greenStroke, 0.4),
+      borderwidth: 1, borderpad: 3,
+    }] : [],
+  }
+
+  const EqKpi = ({ label, value, tone, sub }) => (
+    <div className="eq-kpi">
+      <span className="eq-kpi-l">{label}</span>
+      <span className="eq-kpi-v" style={{
+        color: tone === 'green' ? 'var(--ds-green)' : tone === 'red' ? 'var(--ds-red)' : 'var(--ds-text)',
+      }}>{value}</span>
+      {sub && <span className="eq-kpi-s">{sub}</span>}
+    </div>
+  )
+
   return (
-    <div className="gn-reveal" style={{
+    <div className="gn-reveal gn-hover-glow" style={{
       background: 'var(--ds-surface)',
       border: '1px solid var(--ds-border)',
-      borderRadius: 8, padding: 20, marginBottom: 24,
+      borderRadius: 8, padding: '20px 22px 22px', marginBottom: 24,
       animationDelay: '360ms',
-      transition: 'background 0.15s, border-color 0.15s',
     }}>
-      {/* Header row */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
-        <div>
-          <div style={{
-            fontSize: 11, fontWeight: 500, color: 'var(--ds-text-sec)',
-            textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8,
-          }}>Equity Curve</div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-            <span style={{
-              fontSize: 22, fontWeight: 600, letterSpacing: '-0.5px',
-              color: 'var(--ds-text)', fontVariantNumeric: 'tabular-nums',
-            }}>{fmtINR(latest)}</span>
-            {delta !== 0 && (
-              <span style={{ fontSize: 12, color: delta >= 0 ? 'var(--ds-green)' : 'var(--ds-red)', fontVariantNumeric: 'tabular-nums' }}>
-                {delta >= 0 ? '↑' : '↓'} {fmtINR(Math.abs(delta))} ({deltaPct}%)
-              </span>
-            )}
-          </div>
+      {/* Title + range selector */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+        <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+          Equity Curve
         </div>
-        {/* D/W/M tabs */}
-        <div style={{ display: 'flex', gap: 16 }}>
-          {['D', 'W', 'M'].map(r => (
-            <button key={r} onClick={() => setRange(r)} style={{
-              background: 'transparent',
-              border: 'none',
-              color: r === range ? 'var(--ds-text)' : 'var(--ds-text-sec)',
-              fontSize: 12, fontWeight: 500, padding: '4px 0', cursor: 'pointer',
-              borderBottom: r === range ? '1.5px solid var(--ds-green)' : '1.5px solid transparent',
-              transition: 'color 0.12s, border-color 0.12s',
-            }}>{r}</button>
+        <div className="ds-seg">
+          {['1W', '1M', '3M', 'All'].map(r => (
+            <button key={r} onClick={() => setRange(r)}
+              className={'ds-seg-b' + (r === range ? ' on' : '')}>{r}</button>
           ))}
         </div>
       </div>
 
+      {/* 4-KPI strip */}
+      <div className="ds-eq-kpi-strip" style={{
+        display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr 1fr',
+        gap: 24, padding: '0 0 18px', marginBottom: 4,
+        borderBottom: '1px solid var(--ds-border)',
+      }}>
+        <EqKpi label="Current equity" value={fmtINR(latest)} tone={latest >= 0 ? 'green' : 'red'}
+               sub="cumulative net P&L" />
+        <EqKpi label={`${range} change`}
+               value={(periodChange >= 0 ? '+' : '−') + fmtINR(Math.abs(periodChange))}
+               tone={periodChange >= 0 ? 'green' : 'red'}
+               sub={(periodChange >= 0 ? '+' : '') + periodPct + '% vs start'} />
+        <EqKpi label="Peak" value={fmtINR(peak)}
+               sub={filtered[peakIdx]?.date || ''} />
+        <EqKpi label="Max drawdown"
+               value={maxDD === 0 ? '—' : '−' + fmtINR(Math.abs(maxDD))}
+               tone={maxDD < 0 ? 'red' : undefined}
+               sub={maxDD === 0 ? 'no drawdown' : 'from peak'} />
+      </div>
+
       <Plot
-        data={data}
+        data={plotData}
         layout={{ ...layout, height: 260 }}
-        config={{ displayModeBar: false, responsive: true }}
+        config={{ displayModeBar: false, responsive: true, scrollZoom: false, doubleClick: false }}
         style={{ width: '100%' }}
+        className="eq-plot"
         useResizeHandler
       />
     </div>
+  )
+}
+
+/* ── Trade Calendar ──────────────────────────────────────────── */
+function TradeCalendar({ equity }) {
+  const today = new Date()
+  const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
+
+  // Build per-day P&L map from equity curve (derive daily from cumulative)
+  const dailyMap = useMemo(() => {
+    const map = new Map()
+    equity.forEach((p, i) => {
+      const pnl = i === 0 ? p.cumulative_pnl : p.cumulative_pnl - equity[i - 1].cumulative_pnl
+      const d = new Date(p.date)
+      if (!isNaN(d.getTime())) map.set(d.toDateString(), Math.round(pnl))
+    })
+    return map
+  }, [equity])
+
+  const year = cursor.getFullYear()
+  const month = cursor.getMonth()
+  const monthName = cursor.toLocaleString('en-US', { month: 'long', year: 'numeric' })
+
+  // Monday-start grid
+  const first = new Date(year, month, 1)
+  const dow = (first.getDay() + 6) % 7 // 0=Mon
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const cells = []
+  for (let i = 0; i < dow; i++) cells.push(null)
+  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d))
+  while (cells.length % 7 !== 0) cells.push(null)
+
+  // Month KPIs
+  let monthPnl = 0, greenDays = 0, redDays = 0
+  cells.forEach(d => {
+    if (!d || d.getMonth() !== month) return
+    const p = dailyMap.get(d.toDateString()) || 0
+    monthPnl += p
+    if (p > 0) greenDays++
+    if (p < 0) redDays++
+  })
+  const tradingDays = greenDays + redDays
+  const winRate = tradingDays > 0 ? Math.round((greenDays / tradingDays) * 100) : 0
+
+  const isToday  = d => d && d.toDateString() === today.toDateString()
+  const isWeekend = d => d && (d.getDay() === 0 || d.getDay() === 6)
+
+  const compactInr = n => {
+    if (!n) return ''
+    const abs = Math.abs(n), sign = n > 0 ? '+' : '−'
+    if (abs >= 1000) return `${sign}₹${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`
+    return `${sign}₹${abs}`
+  }
+
+  const navBtn = {
+    width: 28, height: 28, borderRadius: 6,
+    border: '1px solid var(--ds-border)', background: 'var(--ds-surface)',
+    color: 'var(--ds-text-sec)', display: 'grid', placeItems: 'center',
+    cursor: 'pointer', transition: 'background 0.12s, color 0.12s, border-color 0.12s',
+  }
+
+  return (
+    <section className="gn-reveal" style={{ marginBottom: 24, animationDelay: '400ms' }}>
+      <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 10 }}>
+        Trade Calendar
+      </div>
+      <div className="gn-hover-glow" style={{
+        background: 'var(--ds-surface)', border: '1px solid var(--ds-border)',
+        borderRadius: 8, overflow: 'hidden',
+      }}>
+        {/* Header */}
+        <div className="tc-cal-header">
+          <div className="tc-cal-nav">
+            <div style={{ display: 'flex', gap: 4 }}>
+              <button style={navBtn} onClick={() => setCursor(new Date(year, month - 1, 1))} aria-label="Previous month">
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <polyline points="6 2 3 5 6 8" />
+                </svg>
+              </button>
+              <button style={navBtn} onClick={() => setCursor(new Date(year, month + 1, 1))} aria-label="Next month">
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <polyline points="4 2 7 5 4 8" />
+                </svg>
+              </button>
+            </div>
+            <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ds-text)', letterSpacing: '-0.2px' }}>
+              {monthName}
+            </span>
+            <button
+              onClick={() => setCursor(new Date(today.getFullYear(), today.getMonth(), 1))}
+              style={{
+                fontSize: 10.5, padding: '3px 8px', borderRadius: 4,
+                border: '1px solid var(--ds-border)', background: 'transparent',
+                color: 'var(--ds-text-sec)', cursor: 'pointer',
+                fontFamily: 'var(--ds-mono)', textTransform: 'uppercase', letterSpacing: '0.06em',
+              }}>Today</button>
+          </div>
+
+          <div className="tc-cal-kpis">
+            <div className="cal-kpi">
+              <span className="cal-kpi-l">Net P&amp;L</span>
+              <span className="cal-kpi-v" style={{ color: monthPnl >= 0 ? 'var(--ds-green)' : 'var(--ds-red)' }}>
+                {monthPnl >= 0 ? '+' : '−'}₹{Math.abs(monthPnl).toLocaleString('en-IN')}
+              </span>
+            </div>
+            <div className="cal-kpi">
+              <span className="cal-kpi-l">Win rate</span>
+              <span className="cal-kpi-v">{winRate}<em>%</em></span>
+            </div>
+            <div className="cal-kpi">
+              <span className="cal-kpi-l">Trading days</span>
+              <span className="cal-kpi-v">
+                <span style={{ color: 'var(--ds-green)' }}>{greenDays}</span>
+                <em>W</em>
+                <span style={{ color: 'var(--ds-red)', marginLeft: 4 }}>{redDays}</span>
+                <em>L</em>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* DOW header */}
+        <div className="tc-grid tc-head">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => (
+            <div key={d} className="tc-dow">{d}</div>
+          ))}
+        </div>
+
+        {/* Day grid */}
+        <div className="tc-grid tc-body">
+          {cells.map((d, i) => {
+            if (!d) return <div key={i} className="tc-cell tc-pad" />
+            const p = dailyMap.get(d.toDateString()) || 0
+            const wknd = isWeekend(d) && !p
+            const cls = ['tc-cell']
+            if (isToday(d)) cls.push('tc-today')
+            if (wknd) cls.push('tc-wknd')
+            if (p > 0) cls.push('tc-pos')
+            if (p < 0) cls.push('tc-neg')
+            return (
+              <div key={i} className={cls.join(' ')}>
+                <div className="tc-day">{d.getDate()}</div>
+                {p !== 0 && (
+                  <div className={'tc-pnl ' + (p > 0 ? 'tc-up' : 'tc-down')}>{compactInr(p)}</div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -463,23 +661,19 @@ function RecentTradesTable({ trades, onDelete }) {
 
   return (
     <section className="gn-reveal" style={{ animationDelay: '440ms' }}>
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        marginBottom: 10,
-      }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '1px' }}>
           Recent Trades
         </div>
       </div>
-      <div style={{
-        background: 'var(--ds-surface)',
-        border: '1px solid var(--ds-border)',
-        borderRadius: 8,
-        overflow: 'hidden',
-        transition: 'background 0.15s, border-color 0.15s',
+
+      {/* ── Desktop table ── */}
+      <div className="ds-recent-table ds-spotlight" style={{
+        background: 'var(--ds-surface)', border: '1px solid var(--ds-border)',
+        borderRadius: 8, overflow: 'hidden', transition: 'background 0.15s, border-color 0.15s',
       }}>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', background: 'transparent' }}>
             <thead>
               <tr>
                 {cols.map((c, i) => (
@@ -499,45 +693,27 @@ function RecentTradesTable({ trades, onDelete }) {
                 const dateStr  = t.date
                   ? new Date(t.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
                   : '—'
-
+                const rowAccent = t.outcome === 'win'
+                  ? 'rgba(29,158,117,0.55)' : t.outcome === 'loss'
+                  ? 'rgba(224,84,84,0.55)' : 'rgba(120,120,120,0.3)'
                 return (
-                  <tr
-                    key={t.id}
-                    style={{ transition: 'background 0.12s' }}
+                  <tr key={t.id}
+                    style={{ transition: 'background 0.12s', borderLeft: `2px solid ${rowAccent}` }}
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--ds-hover)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                   >
                     <td style={{ ...tdBase, borderBottom: rb, color: 'var(--ds-text-sec)' }}>{dateStr}</td>
                     <td style={{ ...tdBase, borderBottom: rb, fontWeight: 500 }}>{t.instrument}</td>
+                    <td style={{ ...tdBase, borderBottom: rb }}><Badge kind={t.direction} /></td>
+                    <td style={{ ...tdBase, borderBottom: rb, textAlign: 'right', color: 'var(--ds-text-sec)' }}>₹{t.entry_price?.toLocaleString('en-IN')}</td>
+                    <td style={{ ...tdBase, borderBottom: rb, textAlign: 'right', color: 'var(--ds-text-sec)' }}>₹{t.exit_price?.toLocaleString('en-IN')}</td>
+                    <td style={{ ...tdBase, borderBottom: rb, textAlign: 'right', color: 'var(--ds-text-sec)' }}>{t.quantity}</td>
+                    <td style={{ ...tdBase, borderBottom: rb, textAlign: 'right', color: pnlColor, fontWeight: 500 }}>{pnlText}</td>
+                    <td style={{ ...tdBase, borderBottom: rb }}><Badge kind={t.outcome} /></td>
+                    <td style={{ ...tdBase, borderBottom: rb }}><StrategyTag>{t.strategy}</StrategyTag></td>
                     <td style={{ ...tdBase, borderBottom: rb }}>
-                      <Badge kind={t.direction} />
-                    </td>
-                    <td style={{ ...tdBase, borderBottom: rb, textAlign: 'right', color: 'var(--ds-text-sec)' }}>
-                      ₹{t.entry_price?.toLocaleString('en-IN')}
-                    </td>
-                    <td style={{ ...tdBase, borderBottom: rb, textAlign: 'right', color: 'var(--ds-text-sec)' }}>
-                      ₹{t.exit_price?.toLocaleString('en-IN')}
-                    </td>
-                    <td style={{ ...tdBase, borderBottom: rb, textAlign: 'right', color: 'var(--ds-text-sec)' }}>
-                      {t.quantity}
-                    </td>
-                    <td style={{ ...tdBase, borderBottom: rb, textAlign: 'right', color: pnlColor, fontWeight: 500 }}>
-                      {pnlText}
-                    </td>
-                    <td style={{ ...tdBase, borderBottom: rb }}>
-                      <Badge kind={t.outcome} />
-                    </td>
-                    <td style={{ ...tdBase, borderBottom: rb }}>
-                      <StrategyTag>{t.strategy}</StrategyTag>
-                    </td>
-                    <td style={{ ...tdBase, borderBottom: rb }}>
-                      <button
-                        onClick={() => onDelete(t.id)}
-                        style={{
-                          background: 'none', border: 'none', cursor: 'pointer',
-                          color: 'var(--ds-text-muted)', fontSize: 12, padding: '2px 6px',
-                          borderRadius: 4, transition: 'color 0.12s, background 0.12s',
-                        }}
+                      <button onClick={() => onDelete(t.id)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-text-muted)', fontSize: 12, padding: '2px 6px', borderRadius: 4, transition: 'color 0.12s, background 0.12s' }}
                         onMouseEnter={e => { e.currentTarget.style.color = 'var(--ds-red)'; e.currentTarget.style.background = 'rgba(224,84,84,0.08)' }}
                         onMouseLeave={e => { e.currentTarget.style.color = 'var(--ds-text-muted)'; e.currentTarget.style.background = 'none' }}
                       >✕</button>
@@ -549,567 +725,761 @@ function RecentTradesTable({ trades, onDelete }) {
           </table>
         </div>
       </div>
+
+      {/* ── Mobile cards ── */}
+      <div className="ds-recent-cards" style={{
+        border: '1px solid var(--ds-border)', borderRadius: 8, overflow: 'hidden',
+        background: 'var(--ds-surface)',
+      }}>
+        {trades.map((t, i) => {
+          const pnl = t.pnl ?? 0
+          const win = pnl >= 0
+          const pnlColor = win ? 'var(--ds-green)' : 'var(--ds-red)'
+          const pnlText  = win ? `+${fmtINR(pnl)}` : `−${fmtINR(Math.abs(pnl))}`
+          const accentColor = t.outcome === 'win' ? 'var(--ds-green)' : t.outcome === 'loss' ? 'var(--ds-red)' : 'var(--ds-border-strong)'
+          const dateStr = t.date
+            ? new Date(t.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+            : '—'
+          return (
+            <div key={t.id} style={{
+              display: 'flex', alignItems: 'center', gap: 12,
+              padding: '12px 14px',
+              borderBottom: i < trades.length - 1 ? '1px solid var(--ds-border)' : 'none',
+              borderLeft: `3px solid ${accentColor}`,
+            }}>
+              {/* Left: instrument + badges */}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
+                  <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--ds-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.instrument}</span>
+                  <Badge kind={t.direction} />
+                  <Badge kind={t.outcome} />
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--ds-text-muted)', display: 'flex', gap: 8 }}>
+                  <span>{dateStr}</span>
+                  {t.strategy && <><span>·</span><span>{t.strategy}</span></>}
+                  {t.entry_price && <><span>·</span><span>₹{t.entry_price.toLocaleString('en-IN')}</span></>}
+                </div>
+              </div>
+              {/* Right: P&L + delete */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <span style={{ fontSize: 14, fontWeight: 700, color: pnlColor, fontVariantNumeric: 'tabular-nums' }}>{pnlText}</span>
+                <button onClick={() => onDelete(t.id)}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ds-text-muted)', fontSize: 13, padding: '4px', borderRadius: 4, lineHeight: 1 }}
+                >✕</button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </section>
   )
 }
 
-/* ── Trade-log step wizard ───────────────────────────────────── */
+/* ── Log Trade Modal — 3-step floating wizard ────────────────── */
 
-// Step definitions — each describes how to render that question
-const STEPS = [
-  {
-    id: 'instrument',
-    q: 'What did you trade?',
-    type: 'text',
-    placeholder: 'e.g. NIFTY, BANKNIFTY, RELIANCE',
-    hint: 'Type a symbol or pick a recent one',
-  },
-  {
-    id: 'direction',
-    q: 'Which direction?',
-    type: 'cards',
-    options: [
-      { value: 'Long',  icon: '↑', desc: 'Bought · Bullish' },
-      { value: 'Short', icon: '↓', desc: 'Sold · Bearish'   },
-    ],
-  },
-  {
-    id: 'entry_price',
-    q: 'Entry price?',
-    type: 'number',
-    placeholder: 'e.g. 22500',
-    prefix: '₹',
-  },
-  {
-    id: 'exit_price',
-    q: 'Exit price?',
-    type: 'number',
-    placeholder: 'e.g. 22680',
-    prefix: '₹',
-  },
-  {
-    id: 'quantity',
-    q: 'Quantity?',
-    type: 'number',
-    placeholder: 'Lots / shares',
-    quickPick: [1, 2, 5, 10, 25, 50, 100],
-  },
-  {
-    id: 'trade_type',
-    q: 'Trade type?',
-    type: 'chips',
-    options: ['Intraday', 'Swing', 'Positional'],
-  },
-  {
-    id: 'strategy',
-    q: 'Which setup?',
-    type: 'chips',
-    options: [], // filled from user strategies at runtime
-    allowCustom: true,
-    placeholder: 'Or type a custom setup…',
-  },
-  {
-    id: 'emotion',
-    q: 'How were you feeling?',
-    type: 'chips',
-    options: ['Calm', 'Confident', 'Focused', 'Anxious', 'FOMO', 'Fearful', 'Greedy', 'Neutral', 'Frustrated', 'Excited'],
-  },
-  {
-    id: 'rule_violation',
-    q: 'Any rule violations?',
-    type: 'chips',
-    options: ['None', 'Chased entry', 'Moved SL', 'Overtraded', 'No plan', 'Oversized position', 'Revenge trade', 'Early exit', 'Ignored signal'],
-  },
+const LT_INSTRUMENTS = [
+  { sym: 'RELIANCE',   name: 'Reliance Industries' },
+  { sym: 'TCS',        name: 'Tata Consultancy' },
+  { sym: 'HDFCBANK',   name: 'HDFC Bank' },
+  { sym: 'INFY',       name: 'Infosys' },
+  { sym: 'ICICIBANK',  name: 'ICICI Bank' },
+  { sym: 'BAJAJFINSV', name: 'Bajaj Finserv' },
+  { sym: 'SBIN',       name: 'State Bank of India' },
+  { sym: 'BTC/INR',    name: 'Bitcoin · INR' },
+  { sym: 'NIFTY',      name: 'Nifty 50 Index' },
+  { sym: 'BANKNIFTY',  name: 'Bank Nifty Index' },
 ]
+const LT_SETUPS   = ['EMA + S/R', 'Breakout', 'Trendline', 'Pullback', 'Range reversal', 'Opening drive', 'Gap fade', 'News']
+const LT_EMOTIONS = [
+  { k: 'Calm', good: true }, { k: 'Patient', good: true }, { k: 'Confident', good: true }, { k: 'Disciplined', good: true },
+  { k: 'Hesitant', good: false }, { k: 'FOMO', good: false }, { k: 'Greedy', good: false },
+  { k: 'Anxious', good: false }, { k: 'Frustrated', good: false }, { k: 'Revengey', good: false },
+]
+const LT_RULES = [
+  { k: 'confirmed',   label: 'Waited for setup confirmation' },
+  { k: 'sized',       label: 'Sized position per plan' },
+  { k: 'honoredStop', label: 'Honored the stop loss' },
+  { k: 'tookTarget',  label: 'Took planned target (or trailed)' },
+  { k: 'noRevenge',   label: 'No revenge trades' },
+]
+const CONF_LABELS = ['', 'Coin flip', 'Hopeful', 'Solid plan', 'High conviction', 'Best setup all month']
 
-// Shared chip button
-function Chip({ label, selected, onClick, green }) {
-  const base = {
-    padding: '8px 16px', borderRadius: 6, fontSize: 13, fontWeight: 500,
-    cursor: 'pointer', border: '1px solid', transition: 'all 0.12s',
-    whiteSpace: 'nowrap',
-  }
-  if (selected || green) return (
-    <button onClick={onClick} style={{
-      ...base,
-      background: 'var(--ds-green-soft)',
-      borderColor: 'var(--ds-green)',
-      color: 'var(--ds-green)',
-    }}>{label}</button>
-  )
+const USD_INR  = 85   // Delta Exchange rate: 1 USD = ₹85
+const currSym  = (c) => c === 'USD' ? '$' : '₹'
+const toINR    = (val, currency, rate = USD_INR) => currency === 'USD' ? parseFloat(val) * parseFloat(rate || USD_INR) : parseFloat(val)
+const fmtAmt   = (n, currency = 'INR') => {
+  if (n === null || n === undefined || isNaN(n)) return '—'
+  const sign = n < 0 ? '−' : '', abs = Math.abs(n)
+  return currency === 'USD'
+    ? sign + '$' + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : sign + '₹' + abs.toLocaleString('en-IN', { maximumFractionDigits: 0 })
+}
+
+function ltMetrics(t) {
+  const e = parseFloat(t.entry), x = parseFloat(t.exit), q = parseFloat(t.qty), s = parseFloat(t.stop)
+  const rate = parseFloat(t.usdRate) || USD_INR
+  // Convert fees to same currency as trade prices
+  let fees = parseFloat(t.fees) || 0
+  if (t.feeCurrency === 'USD' && t.currency === 'INR') fees = fees * rate
+  else if (t.feeCurrency === 'INR' && t.currency === 'USD') fees = fees / rate
+  let pnl = null, r = null, win = null
+  if (!isNaN(e) && !isNaN(x) && !isNaN(q)) { pnl = (t.direction === 'Long' ? (x - e) : (e - x)) * q - fees; win = pnl >= 0 }
+  if (!isNaN(e) && !isNaN(x) && !isNaN(s)) { const risk = Math.abs(e - s); if (risk > 0) r = (t.direction === 'Long' ? (x - e) : (e - x)) / risk }
+  return { pnl, r, win }
+}
+
+/* Primitives */
+function LtField({ label, hint, children, full }) {
   return (
-    <button onClick={onClick} style={{
-      ...base,
-      background: 'transparent',
-      borderColor: 'var(--ds-border)',
-      color: 'var(--ds-text-sec)',
-    }}
-    onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--ds-border-strong)'; e.currentTarget.style.color = 'var(--ds-text)' }}
-    onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--ds-border)'; e.currentTarget.style.color = 'var(--ds-text-sec)' }}
-    >{label}</button>
+    <label className={'lt-fld' + (full ? ' lt-fld-full' : '')}>
+      <span className="lt-fld-l"><span>{label}</span>{hint && <span className="lt-fld-hint">{hint}</span>}</span>
+      {children}
+    </label>
+  )
+}
+function LtNum({ value, onChange, prefix, placeholder, suffix }) {
+  return (
+    <div className="lt-num">
+      {prefix && <span className="lt-num-px">{prefix}</span>}
+      <input type="text" inputMode="decimal" value={value} placeholder={placeholder}
+        onChange={e => onChange(e.target.value.replace(/[^0-9.]/g, ''))} className="lt-num-i" />
+      {suffix && <span className="lt-num-sx">{suffix}</span>}
+    </div>
+  )
+}
+function LtChip({ active, children, onClick, tone }) {
+  return (
+    <button type="button"
+      className={'lt-chip' + (active ? ' lt-chip-on' : '') + (tone ? ' lt-chip-' + tone : '')}
+      onClick={onClick}>{children}</button>
+  )
+}
+function LtCoach({ text, sub }) {
+  return (
+    <div className="lt-coach">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+      </svg>
+      <div><p className="lt-coach-q">{text}</p>{sub && <p className="lt-coach-s">{sub}</p>}</div>
+    </div>
   )
 }
 
-function QuickLogModal({ onClose, onTradeLogged, activeJournal }) {
-  const [step, setStep] = useState(0)
-  const [answers, setAnswers] = useState({})
-  const [inputVal, setInputVal] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState(null)
-  const [error, setError] = useState('')
-  const [strategies, setStrategies] = useState([])
-  const [recentInstruments, setRecentInstruments] = useState([])
-  const inputRef = useRef(null)
-
-  // Fetch user strategies + recent instruments on mount
-  useEffect(() => {
-    api.get('/strategies').then(({ data }) => setStrategies(data)).catch(() => {})
-    api.get('/trades?limit=20').then(({ data }) => {
-      const seen = new Set()
-      const uniq = []
-      for (const t of data) {
-        const sym = t.instrument?.toUpperCase()
-        if (sym && !seen.has(sym)) { seen.add(sym); uniq.push(sym) }
-        if (uniq.length >= 6) break
-      }
-      setRecentInstruments(uniq)
-    }).catch(() => {})
-  }, [])
-
-  // Reset input when step changes; autofocus text/number inputs
-  useEffect(() => {
-    setInputVal(answers[currentStep?.id] ?? '')
-    setError('')
-    setTimeout(() => inputRef.current?.focus(), 50)
-  }, [step])
-
-  const currentStep = STEPS[step]
-  const totalSteps  = STEPS.length
-
-  // Inject live strategies into the strategy step
-  const stepOptions = currentStep?.id === 'strategy'
-    ? strategies.map(s => s.name)
-    : currentStep?.options ?? []
-
-  const commit = (value) => {
-    const val = String(value).trim()
-    if (!val) return
-    const newAnswers = { ...answers, [currentStep.id]: val }
-    setAnswers(newAnswers)
-
-    if (step < totalSteps - 1) {
-      setStep(s => s + 1)
-    } else {
-      submit(newAnswers)
-    }
-  }
-
-  const submit = async (finalAnswers) => {
-    setLoading(true)
-    setError('')
-    try {
-      const { data } = await api.post('/ai/log-trade', {
-        answers: finalAnswers,
-        journal_id: activeJournal?.id ?? null,
-      })
-      setResult(data)
-      onTradeLogged()
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Something went wrong. Please try again.')
-      setLoading(false)
-    }
-  }
-
-  const handleNext = () => {
-    const val = inputVal.trim()
-    if (!val) { setError('Please enter a value'); return }
-    if ((currentStep.type === 'number') && isNaN(Number(val))) {
-      setError('Please enter a valid number'); return
-    }
-    commit(val)
-  }
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter') handleNext()
-  }
-
-  const goBack = () => {
-    if (step > 0) setStep(s => s - 1)
-  }
-
-  // ── Result screen ──────────────────────────────────────────────
-  if (result) {
-    const isWin = result.pnl >= 0
-    return (
-      <div className="modal-overlay" onClick={onClose}>
-        <div className="modal-panel" onClick={e => e.stopPropagation()} style={{ maxWidth: 440 }}>
-          <div className="modal-header">
-            <span style={{ fontWeight: 600, fontSize: 14 }}>Trade Logged</span>
-            <button className="modal-close" onClick={onClose}>✕</button>
-          </div>
-          <div style={{ padding: '32px 28px', textAlign: 'center' }}>
-            {/* P&L circle */}
-            <div style={{
-              width: 80, height: 80, borderRadius: '50%', margin: '0 auto 20px',
-              background: isWin ? 'var(--ds-green-soft)' : 'rgba(224,84,84,0.1)',
-              border: `2px solid ${isWin ? 'var(--ds-green)' : 'var(--ds-red)'}`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 28,
-            }}>
-              {isWin ? '✓' : '✗'}
-            </div>
-            <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--ds-text-sec)', marginBottom: 8 }}>
-              {result.instrument} · {result.direction?.toUpperCase()} · {result.outcome?.toUpperCase()}
-            </div>
-            <div style={{
-              fontSize: 36, fontWeight: 700, letterSpacing: '-1px',
-              color: isWin ? 'var(--ds-green)' : 'var(--ds-red)',
-              fontVariantNumeric: 'tabular-nums', marginBottom: 6,
-            }}>
-              {isWin ? '+' : '−'}{fmtINR(Math.abs(result.pnl))}
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--ds-text-sec)', fontVariantNumeric: 'tabular-nums' }}>
-              ₹{result.entry_price?.toLocaleString('en-IN')} → ₹{result.exit_price?.toLocaleString('en-IN')} · Qty {result.quantity}
-            </div>
-            {result.strategy && (
-              <div style={{ marginTop: 16 }}>
-                <span style={{
-                  display: 'inline-block', padding: '3px 10px', borderRadius: 4,
-                  border: '1px solid var(--ds-border)', fontSize: 12, color: 'var(--ds-text-sec)',
-                }}>{result.strategy}</span>
-              </div>
-            )}
-          </div>
-          <div style={{ padding: '0 28px 24px', display: 'flex', gap: 10 }}>
-            <button
-              className="btn btn-secondary" style={{ flex: 1 }}
-              onClick={() => { setResult(null); setStep(0); setAnswers({}) }}
-            >Log another</button>
-            <button className="btn btn-primary" style={{ flex: 1 }} onClick={onClose}>Done</button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // ── Analysing overlay ─────────────────────────────────────────
-  if (loading) {
-    return (
-      <div className="modal-overlay">
-        <div style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
-          color: 'var(--ds-text)',
-        }}>
-          <div style={{
-            width: 48, height: 48, borderRadius: '50%',
-            border: '2px solid var(--ds-border)',
-            borderTopColor: 'var(--ds-green)',
-            animation: 'gn-spin 0.8s linear infinite',
-          }} />
-          <div style={{ fontSize: 14, color: 'var(--ds-text-sec)' }}>Analysing your trade…</div>
-        </div>
-      </div>
-    )
-  }
-
-  // ── Step body ─────────────────────────────────────────────────
+/* Step 1 — Setup */
+function LtStep1({ t, set, recent, strategies }) {
+  const [q, setQ] = useState('')
+  const setups = strategies.length > 0 ? strategies.map(s => s.name) : LT_SETUPS
+  const filt = q ? LT_INSTRUMENTS.filter(i => i.sym.includes(q) || i.name.toLowerCase().includes(q.toLowerCase())) : []
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal-panel"
-        onClick={e => e.stopPropagation()}
-        style={{ maxWidth: 500, display: 'flex', flexDirection: 'column' }}
-      >
-        {/* Header */}
-        <div className="modal-header" style={{ flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {step > 0 && (
-              <button onClick={goBack} style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--ds-text-sec)', fontSize: 16, padding: '2px 6px',
-                borderRadius: 4, lineHeight: 1,
-              }}>←</button>
-            )}
-            <span style={{ fontWeight: 600, fontSize: 14 }}>
-              Log Trade
-              {activeJournal && (
-                <span style={{ fontWeight: 400, color: 'var(--ds-text-muted)', fontSize: 12, marginLeft: 6 }}>
-                  · {activeJournal.name}
-                </span>
-              )}
-            </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 12, color: 'var(--ds-text-muted)' }}>
-              {step + 1} / {totalSteps}
-            </span>
-            <button className="modal-close" onClick={onClose}>✕</button>
-          </div>
-        </div>
-
-        {/* Progress bar */}
-        <div style={{ height: 2, background: 'var(--ds-border)', flexShrink: 0 }}>
-          <div style={{
-            height: '100%',
-            width: `${((step + 1) / totalSteps) * 100}%`,
-            background: 'var(--ds-green)',
-            transition: 'width 0.3s ease',
-          }} />
-        </div>
-
-        {/* Body */}
-        <div style={{ padding: '28px 28px 12px', flex: 1 }}>
-          {/* Step indicator dots */}
-          <div style={{ display: 'flex', gap: 5, marginBottom: 24, justifyContent: 'center' }}>
-            {STEPS.map((_, i) => (
-              <span key={i} style={{
-                width: i === step ? 18 : 6,
-                height: 6, borderRadius: 3,
-                background: i < step ? 'var(--ds-green)'
-                  : i === step ? 'var(--ds-green)'
-                  : 'var(--ds-border)',
-                transition: 'all 0.2s',
-              }} />
+    <div className="lt-step">
+      <LtCoach text="What did you trade, and what was your edge today?" sub="Be honest — were you reading the chart, or chasing a feeling?" />
+      <LtField label="Currency">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
+            {[{ v: 'INR', label: '₹ INR' }, { v: 'USD', label: '$ USD' }].map((opt, i) => (
+              <button key={opt.v} type="button" onClick={() => set({ currency: opt.v })}
+                style={{
+                  padding: '8px 20px', border: 'none', cursor: 'pointer',
+                  fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 600,
+                  background: t.currency === opt.v ? 'var(--green)' : 'transparent',
+                  color: t.currency === opt.v ? '#fff' : 'var(--text-secondary)',
+                  transition: 'background 0.15s, color 0.15s',
+                  borderRight: i === 0 ? '1px solid var(--border)' : 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >{opt.label}</button>
             ))}
           </div>
-
-          {/* Question */}
-          <div style={{
-            fontSize: 20, fontWeight: 600, color: 'var(--ds-text)',
-            letterSpacing: '-0.3px', marginBottom: 6, textAlign: 'center',
-          }}>
-            {currentStep.q}
-          </div>
-          {currentStep.hint && (
-            <div style={{ fontSize: 12, color: 'var(--ds-text-muted)', textAlign: 'center', marginBottom: 20 }}>
-              {currentStep.hint}
-            </div>
-          )}
-
-          {/* ── cards (direction) ── */}
-          {currentStep.type === 'cards' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
-              {currentStep.options.map(opt => (
-                <button
-                  key={opt.value}
-                  onClick={() => commit(opt.value)}
-                  style={{
-                    padding: '24px 16px', borderRadius: 8, cursor: 'pointer',
-                    border: '1px solid var(--ds-border)',
-                    background: answers[currentStep.id] === opt.value
-                      ? 'var(--ds-green-soft)' : 'var(--ds-surface)',
-                    borderColor: answers[currentStep.id] === opt.value
-                      ? 'var(--ds-green)' : 'var(--ds-border)',
-                    display: 'flex', flexDirection: 'column',
-                    alignItems: 'center', gap: 8,
-                    transition: 'all 0.14s',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.borderColor = 'var(--ds-green)'
-                    e.currentTarget.style.background = 'var(--ds-green-soft)'
-                  }}
-                  onMouseLeave={e => {
-                    if (answers[currentStep.id] !== opt.value) {
-                      e.currentTarget.style.borderColor = 'var(--ds-border)'
-                      e.currentTarget.style.background = 'var(--ds-surface)'
-                    }
-                  }}
-                >
-                  <span style={{
-                    fontSize: 28, lineHeight: 1,
-                    color: opt.value === 'Long' ? 'var(--ds-green)' : 'var(--ds-red)',
-                  }}>{opt.icon}</span>
-                  <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--ds-text)' }}>{opt.value}</span>
-                  <span style={{ fontSize: 12, color: 'var(--ds-text-sec)' }}>{opt.desc}</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* ── chips ── */}
-          {currentStep.type === 'chips' && (
-            <div style={{ marginTop: 16 }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-                {stepOptions.map(opt => (
-                  <Chip
-                    key={opt}
-                    label={opt}
-                    selected={answers[currentStep.id] === opt}
-                    onClick={() => commit(opt)}
-                  />
-                ))}
-              </div>
-              {/* Custom input for strategy step */}
-              {currentStep.allowCustom && (
-                <div style={{ marginTop: 16 }}>
-                  <div style={{ fontSize: 11, color: 'var(--ds-text-muted)', textAlign: 'center', marginBottom: 8 }}>
-                    or type a custom setup
-                  </div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <input
-                      ref={inputRef}
-                      value={inputVal}
-                      onChange={e => setInputVal(e.target.value)}
-                      onKeyDown={handleKeyDown}
-                      placeholder={currentStep.placeholder}
-                      style={{
-                        flex: 1, padding: '9px 12px', borderRadius: 6,
-                        border: '1px solid var(--ds-border)',
-                        background: 'var(--ds-surface-2)', color: 'var(--ds-text)',
-                        fontSize: 13, outline: 'none',
-                      }}
-                      onFocus={e => e.target.style.borderColor = 'var(--ds-green)'}
-                      onBlur={e => e.target.style.borderColor = 'var(--ds-border)'}
-                    />
-                    <button
-                      onClick={handleNext}
-                      disabled={!inputVal.trim()}
-                      style={{
-                        padding: '9px 16px', borderRadius: 6, border: 'none',
-                        background: inputVal.trim() ? 'var(--ds-green)' : 'var(--ds-border)',
-                        color: '#fff', fontSize: 14, cursor: inputVal.trim() ? 'pointer' : 'default',
-                      }}
-                    >→</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── text ── */}
-          {currentStep.type === 'text' && (
-            <div style={{ marginTop: 16 }}>
-              {/* Recent suggestions */}
-              {recentInstruments.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, justifyContent: 'center', marginBottom: 14 }}>
-                  {recentInstruments.map(sym => (
-                    <Chip
-                      key={sym}
-                      label={sym}
-                      selected={inputVal.toUpperCase() === sym}
-                      onClick={() => commit(sym)}
-                    />
-                  ))}
-                </div>
-              )}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  ref={inputRef}
-                  value={inputVal}
-                  onChange={e => setInputVal(e.target.value.toUpperCase())}
-                  onKeyDown={handleKeyDown}
-                  placeholder={currentStep.placeholder}
-                  style={{
-                    flex: 1, padding: '11px 14px', borderRadius: 6,
-                    border: '1px solid var(--ds-border)',
-                    background: 'var(--ds-surface-2)', color: 'var(--ds-text)',
-                    fontSize: 15, outline: 'none', fontWeight: 500, letterSpacing: '0.5px',
-                  }}
-                  onFocus={e => e.target.style.borderColor = 'var(--ds-green)'}
-                  onBlur={e => e.target.style.borderColor = 'var(--ds-border)'}
+          {t.currency === 'USD' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--mono)', whiteSpace: 'nowrap' }}>1 USD =</span>
+              <div className="lt-num" style={{ width: 90 }}>
+                <span className="lt-num-px">₹</span>
+                <input type="text" inputMode="decimal" className="lt-num-i"
+                  value={t.usdRate}
+                  onChange={e => set({ usdRate: e.target.value.replace(/[^0-9.]/g, '') })}
+                  style={{ padding: '6px 8px' }}
                 />
-                <button
-                  onClick={handleNext}
-                  disabled={!inputVal.trim()}
-                  style={{
-                    padding: '11px 18px', borderRadius: 6, border: 'none',
-                    background: inputVal.trim() ? 'var(--ds-green)' : 'var(--ds-border)',
-                    color: '#fff', fontSize: 15, cursor: inputVal.trim() ? 'pointer' : 'default',
-                  }}
-                >→</button>
               </div>
-            </div>
-          )}
-
-          {/* ── number ── */}
-          {currentStep.type === 'number' && (
-            <div style={{ marginTop: 16 }}>
-              {/* Quick-pick row */}
-              {currentStep.quickPick && (
-                <div style={{ display: 'flex', gap: 7, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
-                  {currentStep.quickPick.map(v => (
-                    <Chip
-                      key={v}
-                      label={String(v)}
-                      selected={inputVal === String(v)}
-                      onClick={() => commit(String(v))}
-                    />
-                  ))}
-                </div>
-              )}
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                {currentStep.prefix && (
-                  <span style={{ fontSize: 20, color: 'var(--ds-text-sec)', fontWeight: 500 }}>
-                    {currentStep.prefix}
-                  </span>
-                )}
-                <input
-                  ref={inputRef}
-                  type="number"
-                  value={inputVal}
-                  onChange={e => setInputVal(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={currentStep.placeholder}
-                  style={{
-                    flex: 1, padding: '11px 14px', borderRadius: 6,
-                    border: '1px solid var(--ds-border)',
-                    background: 'var(--ds-surface-2)', color: 'var(--ds-text)',
-                    fontSize: 20, outline: 'none', fontWeight: 600,
-                    fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px',
-                  }}
-                  onFocus={e => e.target.style.borderColor = 'var(--ds-green)'}
-                  onBlur={e => e.target.style.borderColor = 'var(--ds-border)'}
-                />
-                <button
-                  onClick={handleNext}
-                  disabled={!inputVal.trim()}
-                  style={{
-                    padding: '11px 18px', borderRadius: 6, border: 'none',
-                    background: inputVal.trim() ? 'var(--ds-green)' : 'var(--ds-border)',
-                    color: '#fff', fontSize: 15, cursor: inputVal.trim() ? 'pointer' : 'default',
-                  }}
-                >→</button>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <div style={{ marginTop: 12, fontSize: 12, color: 'var(--ds-red)', textAlign: 'center' }}>
-              {error}
             </div>
           )}
         </div>
-
-        {/* Summary strip — show what's been answered so far */}
-        {step > 0 && (
-          <div style={{
-            padding: '10px 28px 16px',
-            display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center',
-          }}>
-            {STEPS.slice(0, step).map(s => (
-              <span key={s.id} style={{
-                fontSize: 11, padding: '3px 8px', borderRadius: 4,
-                background: 'var(--ds-surface-2)',
-                border: '1px solid var(--ds-border)',
-                color: 'var(--ds-text-sec)',
-                fontVariantNumeric: 'tabular-nums',
-              }}>
-                {s.id === 'entry_price' || s.id === 'exit_price'
-                  ? `₹${Number(answers[s.id]).toLocaleString('en-IN')}`
-                  : answers[s.id]}
-              </span>
+      </LtField>
+      <LtField label="Date">
+        <input type="date" value={t.date} onChange={e => set({ date: e.target.value })} className="lt-dt" />
+      </LtField>
+      <LtField label="Instrument" hint={t.instrument ? null : 'type or pick from recent'} full>
+        <div style={{ position: 'relative' }}>
+          <input className="lt-ins-i" type="text" autoFocus value={t.instrument || q}
+            placeholder="Search e.g. RELIANCE, BTC, NIFTY…"
+            onChange={e => { setQ(e.target.value.toUpperCase()); set({ instrument: '' }) }} />
+          {t.instrument
+            ? <button className="lt-ins-clear" onClick={() => { set({ instrument: '' }); setQ('') }}>×</button>
+            : <svg className="lt-ins-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          }
+        </div>
+        {q && filt.length > 0 && !t.instrument && (
+          <div className="lt-ins-pop">
+            {filt.slice(0, 5).map(i => (
+              <button key={i.sym} className="lt-ins-row" onClick={() => { set({ instrument: i.sym }); setQ('') }}>
+                <span className="lt-ins-sym">{i.sym}</span><span className="lt-ins-name">{i.name}</span>
+              </button>
             ))}
           </div>
         )}
+        {!t.instrument && !q && (
+          <div className="lt-ins-recent">
+            <span className="lt-ins-recent-l">Recent</span>
+            {recent.map(s => <LtChip key={s} onClick={() => set({ instrument: s })}>{s}</LtChip>)}
+          </div>
+        )}
+      </LtField>
+      <LtField label="Direction" full>
+        <div className="lt-dir">
+          {[['Long', 'M3 11 L8 5 L13 11 Z', 'bought to open'], ['Short', 'M3 5 L8 11 L13 5 Z', 'sold to open']].map(([dir, path, desc]) => (
+            <button key={dir} className={'lt-dir-b' + (t.direction === dir ? ' lt-dir-on lt-' + dir.toLowerCase() : '')}
+              onClick={() => set({ direction: dir })}>
+              <svg width="14" height="14" viewBox="0 0 16 16"><path d={path} fill="currentColor"/></svg>
+              <span>{dir}</span><span className="lt-dir-s">{desc}</span>
+            </button>
+          ))}
+        </div>
+      </LtField>
+      <LtField label="Setup" hint="what was your edge?" full>
+        <div className="lt-chips">
+          {setups.map(s => <LtChip key={s} active={t.setupTag === s} onClick={() => set({ setupTag: t.setupTag === s ? '' : s })}>{s}</LtChip>)}
+        </div>
+      </LtField>
+      <LtField label="Pre-trade confidence" hint={`${t.confidence}/5`} full>
+        <div className="lt-conf">
+          {[1,2,3,4,5].map(n => (
+            <button key={n} className={'lt-conf-d' + (n <= t.confidence ? ' lt-conf-on' : '')} onClick={() => set({ confidence: n })}>
+              <span />
+            </button>
+          ))}
+          <span className="lt-conf-l">{CONF_LABELS[t.confidence]}</span>
+        </div>
+      </LtField>
+    </div>
+  )
+}
+
+/* Step 2 — Execution */
+function LtStep2({ t, set }) {
+  const [showTimes, setShowTimes] = useState(false)
+  const m = ltMetrics(t)
+  const hold = (() => {
+    if (!t.entryTime || !t.exitTime) return null
+    const [eh, em] = t.entryTime.split(':').map(Number)
+    const [xh, xm] = t.exitTime.split(':').map(Number)
+    let mins = (xh * 60 + xm) - (eh * 60 + em)
+    if (mins < 0) mins += 1440
+    const h = Math.floor(mins / 60), mm = mins % 60
+    return h ? `${h}h ${mm}m` : `${mm}m`
+  })()
+  const rr = (() => {
+    const e = parseFloat(t.entry), s = parseFloat(t.stop), tg = parseFloat(t.target)
+    if (isNaN(e) || isNaN(s) || isNaN(tg)) return null
+    const risk = Math.abs(e - s)
+    return risk === 0 ? null : Math.abs(tg - e) / risk
+  })()
+  const rrClass = rr === null ? '' : rr >= 2 ? 'lt-good' : rr >= 1 ? 'lt-ok' : 'lt-bad'
+  return (
+    <div className="lt-step">
+      <LtCoach text="Did the market do what you expected?" sub="Plug in the levels — we'll compute the rest." />
+      <button type="button" className={'lt-opt-toggle' + (showTimes ? ' lt-on' : '')} onClick={() => setShowTimes(v => !v)}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        <span>Track entry &amp; exit times</span>
+        <span className="lt-opt-switch"><span className="lt-opt-knob" /></span>
+      </button>
+      <div className="lt-sect">
+        <span className="lt-sect-l">Executed</span>
+        <div className="lt-sect-body">
+          <div className="lt-exec-row">
+            <LtField label="Entry"><LtNum value={t.entry} onChange={v => set({ entry: v })} prefix={currSym(t.currency)} placeholder="Price" /></LtField>
+            {showTimes
+              ? <LtField label="Entry time"><input type="time" value={t.entryTime} onChange={e => set({ entryTime: e.target.value })} className="lt-dt" /></LtField>
+              : <LtField label="Exit"><LtNum value={t.exit} onChange={v => set({ exit: v })} prefix={currSym(t.currency)} placeholder="Price" /></LtField>
+            }
+          </div>
+          {showTimes && (
+            <div className="lt-exec-row">
+              <LtField label="Exit"><LtNum value={t.exit} onChange={v => set({ exit: v })} prefix={currSym(t.currency)} placeholder="Price" /></LtField>
+              <LtField label="Exit time"><input type="time" value={t.exitTime} onChange={e => set({ exitTime: e.target.value })} className="lt-dt" /></LtField>
+            </div>
+          )}
+          <div className="lt-exec-row">
+            <LtField label="Quantity"><LtNum value={t.qty} onChange={v => set({ qty: v })} placeholder="Shares / lots" suffix="qty" /></LtField>
+            {showTimes && hold && <LtField label="Hold time"><div className="lt-readout">{hold}</div></LtField>}
+          </div>
+        </div>
+      </div>
+      <div className="lt-sect">
+        <span className="lt-sect-l">Plan <em>set before entry</em></span>
+        <div className="lt-sect-body">
+          <div className="lt-exec-row">
+            <LtField label="Stop loss"><LtNum value={t.stop} onChange={v => set({ stop: v })} prefix={currSym(t.currency)} placeholder="Price" /></LtField>
+            <LtField label="Target"><LtNum value={t.target} onChange={v => set({ target: v })} prefix={currSym(t.currency)} placeholder="Price" /></LtField>
+          </div>
+          <div className="lt-exec-row">
+            <LtField label="Fees / Brokerage" hint="optional">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <LtNum value={t.fees} onChange={v => set({ fees: v })} prefix={currSym(t.feeCurrency || 'INR')} placeholder="0" />
+                <div style={{ display: 'flex', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden', flexShrink: 0 }}>
+                  {[{ v: 'INR', label: '₹' }, { v: 'USD', label: '$' }].map((opt) => (
+                    <button key={opt.v} type="button"
+                      onClick={() => set({ feeCurrency: opt.v })}
+                      style={{
+                        padding: '5px 9px', fontSize: 11, fontWeight: 600, border: 'none', cursor: 'pointer',
+                        background: (t.feeCurrency || 'INR') === opt.v ? 'var(--accent)' : 'transparent',
+                        color: (t.feeCurrency || 'INR') === opt.v ? '#fff' : 'var(--text-muted)',
+                        transition: 'background 0.15s, color 0.15s',
+                      }}
+                    >{opt.label}</button>
+                  ))}
+                </div>
+              </div>
+            </LtField>
+          </div>
+          <div className="lt-rr">
+            <div className="lt-rr-meta">
+              <span className="lt-rr-k">Planned Risk : Reward</span>
+              <span className={'lt-rr-v ' + rrClass}>{rr === null ? '—' : `1 : ${rr.toFixed(2)}`}</span>
+            </div>
+            {rr !== null && (
+              <span className={'lt-rr-tag ' + rrClass}>
+                {rr >= 2 ? 'Strong setup' : rr >= 1 ? 'Acceptable' : 'Below 1:1 — risky'}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="lt-sect">
+        <span className="lt-sect-l">Result</span>
+        <div className="lt-metrics">
+          <div className={'lt-mt ' + (m.pnl === null ? '' : m.win ? 'lt-good' : 'lt-bad')}>
+            <span className="lt-mt-l">P&amp;L</span>
+            <span className="lt-mt-v">{m.pnl === null ? '—' : (m.pnl >= 0 ? '+' : '') + fmtAmt(m.pnl, t.currency)}</span>
+          </div>
+          <div className={'lt-mt ' + (m.r === null ? '' : m.r >= 0 ? 'lt-good' : 'lt-bad')}>
+            <span className="lt-mt-l">R multiple</span>
+            <span className="lt-mt-v">{m.r === null ? '—' : (m.r >= 0 ? '+' : '') + m.r.toFixed(2) + 'R'}</span>
+          </div>
+          <div className="lt-mt">
+            <span className="lt-mt-l">Outcome</span>
+            <span className="lt-mt-v">{m.win === null ? '—' : m.win ? 'Win' : 'Loss'}</span>
+          </div>
+        </div>
       </div>
     </div>
   )
 }
 
+/* Step 3 — Reflection */
+function LtStep3({ t, set }) {
+  const toggle = k => set({ emotions: t.emotions.includes(k) ? t.emotions.filter(e => e !== k) : [...t.emotions, k] })
+  const toggleRule = k => set({ rules: { ...t.rules, [k]: !t.rules[k] } })
+  const score = Object.values(t.rules).filter(Boolean).length
+  return (
+    <div className="lt-step">
+      <LtCoach text="How did this one feel?" sub="The chart is half the trade. The other half is what was going on in your head." />
+      <div className="lt-mind-grid">
+        <LtField label="Felt sharp" hint="green flags" full>
+          <div className="lt-chips">
+            {LT_EMOTIONS.filter(e => e.good).map(e => (
+              <LtChip key={e.k} active={t.emotions.includes(e.k)} tone="good" onClick={() => toggle(e.k)}>{e.k}</LtChip>
+            ))}
+          </div>
+        </LtField>
+        <LtField label="Got in my way" hint="red flags" full>
+          <div className="lt-chips">
+            {LT_EMOTIONS.filter(e => !e.good).map(e => (
+              <LtChip key={e.k} active={t.emotions.includes(e.k)} tone="bad" onClick={() => toggle(e.k)}>{e.k}</LtChip>
+            ))}
+          </div>
+        </LtField>
+      </div>
+      <LtField label="Rules I followed" hint={`${score}/${LT_RULES.length}`} full>
+        <div className="lt-rules">
+          {LT_RULES.map(r => (
+            <label key={r.k} className={'lt-rule' + (t.rules[r.k] ? ' lt-rule-on' : '')}>
+              <input type="checkbox" checked={!!t.rules[r.k]} onChange={() => toggleRule(r.k)} style={{ display: 'none' }} />
+              <span className="lt-rule-box">
+                <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 5 L4 8 L9 2" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </span>
+              <span>{r.label}</span>
+            </label>
+          ))}
+        </div>
+      </LtField>
+      <LtField label="What went well?" hint="optional" full>
+        <textarea className="lt-ta" rows={2} value={t.wellNote} onChange={e => set({ wellNote: e.target.value })}
+          placeholder="e.g. waited for the retest before entering" />
+      </LtField>
+      <LtField label="What I'd do differently" hint="optional" full>
+        <textarea className="lt-ta" rows={2} value={t.diffNote} onChange={e => set({ diffNote: e.target.value })}
+          placeholder="e.g. trailed too tight, exited before the move completed" />
+      </LtField>
+      <LtField label="Screenshot" hint="optional" full>
+        <button className="lt-drop" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <span>Drop chart screenshot, or click to upload</span>
+        </button>
+      </LtField>
+    </div>
+  )
+}
+
+/* Success screen */
+function LtSuccess({ t, m, onLogAnother, onClose }) {
+  return (
+    <div className="lt-success">
+      <div className="lt-success-tick">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 6 L9 17 L4 12"/>
+        </svg>
+      </div>
+      <h3>Logged. Nice work.</h3>
+      <p className="lt-success-sub">
+        {m.win ? "Add this one to the playbook — you'll want to remember how it set up."
+                : 'A loss honored is a tuition payment. Re-read your reflection tomorrow morning.'}
+      </p>
+      <div className="lt-trade-card">
+        <div className="lt-tc-row">
+          <span className="lt-tc-date">{t.date}</span>
+          <span className="lt-tc-ins">{t.instrument || '—'}</span>
+          <span className={'lt-tc-badge lt-tc-' + t.direction.toLowerCase()}>{t.direction}</span>
+        </div>
+        <div className="lt-tc-row lt-tc-prices">
+          <span><em>Entry</em>{currSym(t.currency)}{t.entry || '—'}</span>
+          <span className="lt-tc-arrow">→</span>
+          <span><em>Exit</em>{currSym(t.currency)}{t.exit || '—'}</span>
+          <span className="lt-tc-qty">×{t.qty || '—'}</span>
+        </div>
+        <div className="lt-tc-row lt-tc-foot">
+          <span className={'lt-tc-pnl ' + (m.win ? 'lt-good' : 'lt-bad')}>
+            {m.pnl === null ? '—' : (m.pnl >= 0 ? '+' : '') + fmtAmt(m.pnl, t.currency)}
+          </span>
+          <span className="lt-tc-r">{m.r === null ? '' : (m.r >= 0 ? '+' : '') + m.r.toFixed(2) + 'R'}</span>
+          <span className={'lt-tc-out ' + (m.win ? 'lt-tc-win' : 'lt-tc-loss')}>{m.win === null ? '' : m.win ? 'Win' : 'Loss'}</span>
+        </div>
+        {(t.setupTag || t.emotions.length > 0) && (
+          <div className="lt-tc-tags">
+            {t.setupTag && <span className="lt-tc-tag">{t.setupTag}</span>}
+            {t.emotions.slice(0, 3).map(e => <span key={e} className="lt-tc-tag lt-tc-tag-em">{e}</span>)}
+          </div>
+        )}
+      </div>
+      <div className="lt-success-actions">
+        <button className="lt-btn-ghost" onClick={onLogAnother}>＋ Log another</button>
+        <button className="lt-btn-go" onClick={onClose}>View dashboard →</button>
+      </div>
+    </div>
+  )
+}
+
+
+
+/* Main modal */
+function QuickLogModal({ onClose, onTradeLogged, activeJournal }) {
+  const today = new Date().toISOString().slice(0, 10)
+  const [step, setStep] = useState(0)
+  const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [minimized, setMinimized] = useState(false)
+  const [recent, setRecent] = useState(['RELIANCE', 'TCS', 'BTC/INR', 'BAJAJFINSV'])
+  const [strategies, setStrategies] = useState([])
+  const [t, setT] = useState({
+    date: today, instrument: '', direction: 'Long', setupTag: '', confidence: 3,
+    currency: 'INR', usdRate: '85', feeCurrency: 'INR',
+    entry: '', entryTime: '', exit: '', exitTime: '', qty: '', stop: '', target: '', fees: '',
+    emotions: [], rules: { confirmed: false, sized: false, honoredStop: false, tookTarget: false, noRevenge: false },
+    wellNote: '', diffNote: '',
+  })
+  const set = patch => setT(prev => ({ ...prev, ...patch }))
+
+  // Drag
+  const winRef = useRef(null)
+  const [pos, setPos] = useState({ x: null, y: null })
+  const dragRef = useRef(null)
+  const onDragStart = e => {
+    const r = winRef.current.getBoundingClientRect()
+    dragRef.current = { dx: e.clientX - r.left, dy: e.clientY - r.top }
+    e.preventDefault()
+  }
+  useEffect(() => {
+    const onMove = e => { if (!dragRef.current) return; setPos({ x: e.clientX - dragRef.current.dx, y: e.clientY - dragRef.current.dy }) }
+    const onUp = () => { dragRef.current = null }
+    window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp)
+    return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+  }, [])
+
+  useEffect(() => {
+    api.get('/strategies').then(({ data }) => setStrategies(data)).catch(() => {})
+    api.get('/trades?limit=20').then(({ data }) => {
+      const seen = new Set(); const uniq = []
+      for (const tr of data) { const s = tr.instrument?.toUpperCase(); if (s && !seen.has(s)) { seen.add(s); uniq.push(s) }; if (uniq.length >= 6) break }
+      if (uniq.length) setRecent(uniq)
+    }).catch(() => {})
+  }, [])
+
+  const m = ltMetrics(t)
+  const TITLES = ['Setup', 'Execution', 'Reflection']
+  const canAdvance = step === 0 ? !!(t.instrument && t.direction)
+    : step === 1 ? !!(t.entry && t.exit && t.qty)
+    : true
+
+  const next = async () => {
+    if (step < 2) { setStep(step + 1); return }
+    setSaving(true)
+    try {
+      await api.post('/trades', {
+        date: t.date, instrument: t.instrument, trade_type: 'intraday',
+        direction: t.direction.toLowerCase(),
+        entry_price: toINR(t.entry, t.currency, t.usdRate), exit_price: toINR(t.exit, t.currency, t.usdRate), quantity: parseFloat(t.qty),
+        fees: parseFloat(t.fees) || 0,
+        strategy: t.setupTag || null,
+        emotion: t.emotions.length ? t.emotions.join(', ') : null,
+        rule_violation: Object.entries(t.rules).filter(([, v]) => !v).map(([k]) => k).join(', ') || null,
+        notes: [t.wellNote, t.diffNote].filter(Boolean).join('\n\n') || null,
+        journal_id: activeJournal?.id || null,
+      })
+      onTradeLogged()
+      setSaved(true)
+    } catch (err) { console.error('Save trade error:', err) }
+    finally { setSaving(false) }
+  }
+
+  const reset = () => {
+    setSaved(false); setStep(0)
+    setT(prev => ({
+      ...prev, instrument: '', setupTag: '', entry: '', exit: '', qty: '',
+      stop: '', target: '', emotions: [], wellNote: '', diffNote: '',
+      rules: { confirmed: false, sized: false, honoredStop: false, tookTarget: false, noRevenge: false },
+    }))
+  }
+
+  if (minimized) {
+    return (
+      <button className="lt-min-pill" onClick={() => setMinimized(false)}>
+        <span className="lt-min-dot" />
+        <span className="lt-min-l">
+          {saved ? 'Trade saved' : `Logging — ${TITLES[step]}`}
+          <em>{saved ? 'tap to expand' : `step ${step + 1} of 3`}</em>
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
+    )
+  }
+
+  const winStyle = pos.x !== null ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto', transform: 'none' } : {}
+
+  return (
+    <>
+      <div style={{ position: 'fixed', inset: 0, zIndex: 99, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(2px)' }} onClick={onClose} />
+      <div className="lt-win" ref={winRef} style={winStyle}>
+        {/* Header */}
+        <div className="lt-win-hd" onMouseDown={onDragStart}>
+          <div className="lt-win-hd-l">
+            <LogoMark size={22} />
+            <span className="lt-win-wordmark"><span>Graph</span><span className="lt-wm-2">Nova</span></span>
+            <span className="lt-win-sep" />
+            <span className="lt-win-title">Log a trade</span>
+            <span className="lt-win-step">{saved ? 'Saved ✓' : `Step ${step + 1} of 3 · ${TITLES[step]}`}</span>
+          </div>
+          <div className="lt-win-hd-r">
+            <button className="lt-win-btn" onClick={() => setMinimized(true)} aria-label="Minimize">
+              <svg width="10" height="10" viewBox="0 0 10 10"><line x1="2" y1="5" x2="8" y2="5" stroke="currentColor" strokeWidth="1.4"/></svg>
+            </button>
+            <button className="lt-win-btn" onClick={onClose} aria-label="Close">
+              <svg width="10" height="10" viewBox="0 0 10 10">
+                <line x1="2" y1="2" x2="8" y2="8" stroke="currentColor" strokeWidth="1.4"/>
+                <line x1="8" y1="2" x2="2" y2="8" stroke="currentColor" strokeWidth="1.4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Progress */}
+        {!saved && (
+          <div className="lt-prog">
+            {[0,1,2].map(i => (
+              <div key={i} className={'lt-prog-seg' + (i < step ? ' lt-done' : i === step ? ' lt-now' : '')}
+                onClick={() => i < step && setStep(i)}>
+                <span className="lt-prog-dot">{i < step ? '✓' : i + 1}</span>
+                <span className="lt-prog-l">{TITLES[i]}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Body */}
+        <div className="lt-win-body">
+          {saved
+            ? <LtSuccess t={t} m={m} onLogAnother={reset} onClose={onClose} />
+            : <>
+                {step === 0 && <LtStep1 t={t} set={set} recent={recent} strategies={strategies} />}
+                {step === 1 && <LtStep2 t={t} set={set} />}
+                {step === 2 && <LtStep3 t={t} set={set} />}
+              </>
+          }
+        </div>
+
+        {/* Footer */}
+        {!saved && (
+          <div className="lt-win-ft">
+            <div className="lt-win-ft-l">
+              <button className="lt-lk" type="button">Save draft</button>
+              {step === 1 && m.pnl !== null && (
+                <span className={'lt-ft-pnl ' + (m.win ? 'lt-good' : 'lt-bad')}>
+                  Live P&amp;L · <b>{(m.pnl >= 0 ? '+' : '') + fmtAmt(m.pnl, t.currency)}</b>
+                  {m.r !== null && <em> · {(m.r >= 0 ? '+' : '') + m.r.toFixed(2)}R</em>}
+                </span>
+              )}
+            </div>
+            <div className="lt-win-ft-r">
+              {step > 0 && <button className="lt-btn-ghost" onClick={() => setStep(s => s - 1)}>← Back</button>}
+              <button className="lt-btn-primary" disabled={!canAdvance || saving} onClick={next}>
+                {saving ? 'Saving…' : step === 2 ? 'Save trade' : 'Next →'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
+
 /* ── Dashboard topbar ────────────────────────────────────────── */
-function Topbar({ activeJournal }) {
+/* ── Today strip ─────────────────────────────────────────────── */
+function TodayStrip({ stats }) {
+  const todayPnl    = stats?.today_pnl    ?? 0
+  const todayTrades = stats?.today_trades ?? 0
+  const isWeekend   = [0, 6].includes(new Date().getDay())
+
+  if (!stats || (todayTrades === 0 && isWeekend)) return null
+
+  const pnlColor = todayPnl > 0 ? 'var(--ds-green)' : todayPnl < 0 ? 'var(--ds-red)' : 'var(--ds-text-sec)'
+  const pnlText  = todayPnl >= 0 ? `+${fmtINR(todayPnl)}` : `−${fmtINR(Math.abs(todayPnl))}`
+
   return (
     <div style={{
+      display: 'flex', alignItems: 'center', gap: 20,
+      padding: '9px 16px',
+      borderBottom: '1px solid var(--ds-border)',
+      background: 'var(--ds-surface)',
+      fontSize: 12, transition: 'background 0.15s, border-color 0.15s',
+      overflowX: 'auto', whiteSpace: 'nowrap',
+      scrollbarWidth: 'none',
+    }}>
+      <span style={{ color: 'var(--ds-text-muted)', fontWeight: 500, letterSpacing: '0.4px', textTransform: 'uppercase', fontSize: 11 }}>
+        Today
+      </span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ color: 'var(--ds-text-muted)' }}>P&amp;L</span>
+        <span style={{ color: pnlColor, fontWeight: 600 }}>
+          {todayTrades === 0 ? '—' : pnlText}
+        </span>
+      </div>
+      <div style={{ width: 1, height: 12, background: 'var(--ds-border)' }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ color: 'var(--ds-text-muted)' }}>Trades</span>
+        <span style={{ color: 'var(--ds-text)', fontWeight: 600 }}>{todayTrades || '—'}</span>
+      </div>
+      <div style={{ width: 1, height: 12, background: 'var(--ds-border)' }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ color: 'var(--ds-text-muted)' }}>Market</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: isWeekend ? 'var(--ds-text-muted)' : 'var(--ds-green)', display: 'inline-block' }} />
+          <span style={{ color: 'var(--ds-text-sec)', fontWeight: 500 }}>{isWeekend ? 'Weekend' : 'Open · NSE'}</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/* ── Instrument breakdown ─────────────────────────────────────── */
+function InstrumentTable({ instruments }) {
+  if (!instruments?.length) return null
+  return (
+    <section style={{ marginBottom: 24 }}>
+      <div style={{
+        fontSize: 11, fontWeight: 600, letterSpacing: '0.6px',
+        color: 'var(--ds-text-muted)', textTransform: 'uppercase', marginBottom: 10,
+      }}>
+        By Instrument
+      </div>
+      <div style={{
+        background: 'var(--ds-surface)',
+        border: '1px solid var(--ds-border)',
+        borderRadius: 8, overflow: 'hidden',
+        overflowX: 'auto',
+        transition: 'background 0.15s, border-color 0.15s',
+      }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, background: 'transparent', minWidth: 320 }}>
+          <thead>
+            <tr style={{ borderBottom: '1px solid var(--ds-border)' }}>
+              {['Instrument', 'Trades', 'Win Rate', 'Net P&L'].map((h, i) => (
+                <th key={h} style={{
+                  padding: '8px 14px', textAlign: i === 0 ? 'left' : 'right',
+                  fontSize: 11, fontWeight: 600, letterSpacing: '0.4px',
+                  color: 'var(--ds-text-muted)', textTransform: 'uppercase',
+                }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {instruments.map((ins, i) => {
+              const last = i === instruments.length - 1
+              const pnlColor = ins.total_pnl >= 0 ? 'var(--ds-green)' : 'var(--ds-red)'
+              const pnlText  = ins.total_pnl >= 0 ? `+${fmtINR(ins.total_pnl)}` : `−${fmtINR(Math.abs(ins.total_pnl))}`
+              return (
+                <tr key={ins.instrument}
+                  style={{ borderBottom: last ? 'none' : '1px solid var(--ds-border)', transition: 'background 0.1s' }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--ds-hover)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <td style={{ padding: '10px 14px', fontWeight: 600, color: 'var(--ds-text)' }}>{ins.instrument}</td>
+                  <td style={{ padding: '10px 14px', textAlign: 'right', color: 'var(--ds-text-sec)' }}>{ins.total_trades}</td>
+                  <td style={{ padding: '10px 14px', textAlign: 'right', color: 'var(--ds-text-sec)' }}>{ins.win_rate}%</td>
+                  <td style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 600, color: pnlColor }}>{pnlText}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+function Topbar({ activeJournal, onImport, onBrokers }) {
+  const { setMobileOpen } = useSidebar()
+  const ghostBtn = {
+    display: 'flex', alignItems: 'center', gap: 6,
+    padding: '7px 14px', borderRadius: 7,
+    background: 'transparent',
+    border: '1px solid var(--ds-border)',
+    color: 'var(--ds-text-sec)',
+    fontSize: 13, fontWeight: 500,
+    cursor: 'pointer',
+    transition: 'border-color 0.12s, color 0.12s, background 0.12s',
+  }
+  const ghostEnter = e => {
+    e.currentTarget.style.borderColor = 'var(--ds-border-strong)'
+    e.currentTarget.style.color = 'var(--ds-text)'
+    e.currentTarget.style.background = 'var(--ds-hover)'
+  }
+  const ghostLeave = e => {
+    e.currentTarget.style.borderColor = 'var(--ds-border)'
+    e.currentTarget.style.color = 'var(--ds-text-sec)'
+    e.currentTarget.style.background = 'transparent'
+  }
+  return (
+    <div className="ds-topbar" style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       height: 56, padding: '0 28px',
       borderBottom: '1px solid var(--ds-border)',
@@ -1117,13 +1487,52 @@ function Topbar({ activeJournal }) {
       position: 'sticky', top: 0, zIndex: 5,
       transition: 'background 0.15s, border-color 0.15s',
     }}>
+      {/* Hamburger — inline, mobile only */}
+      <button className="gn-mob-inline-ham" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <line x1="3" y1="5" x2="17" y2="5" />
+          <line x1="3" y1="10" x2="17" y2="10" />
+          <line x1="3" y1="15" x2="17" y2="15" />
+        </svg>
+      </button>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: 'var(--ds-text)', letterSpacing: '-0.3px' }}>
-          Dashboard
-        </h1>
-        <div style={{ fontSize: 12, color: 'var(--ds-text-sec)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <LogoMark size={28} />
+          <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-0.4px', lineHeight: 1 }}>
+            <span style={{ color: 'var(--ds-text)' }}>Graph</span><span style={{ color: 'var(--ds-green)' }}>Nova</span>
+          </span>
+        </div>
+        <div className="ds-topbar-subtitle">
           {activeJournal ? `${activeJournal.name} · ` : ''}{todayStr()}
         </div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button
+          className="ds-topbar-btn"
+          onClick={onBrokers}
+          style={ghostBtn}
+          onMouseEnter={ghostEnter}
+          onMouseLeave={ghostLeave}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span className="ds-topbar-btn-label">Brokers</span>
+        </button>
+        <button
+          className="ds-topbar-btn"
+          onClick={onImport}
+          style={ghostBtn}
+          onMouseEnter={ghostEnter}
+          onMouseLeave={ghostLeave}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span className="ds-topbar-btn-label">Import</span>
+        </button>
       </div>
     </div>
   )
@@ -1131,15 +1540,34 @@ function Topbar({ activeJournal }) {
 
 /* ── Main Dashboard ──────────────────────────────────────────── */
 export default function Dashboard() {
-  const { activeJournal } = useJournal()
+  const { activeJournal, loadingJournals } = useJournal()
   const { quotes } = useMarketData(30000)
   const { theme } = useTheme()
 
   const [stats,  setStats]  = useState(null)
   const [trades, setTrades] = useState([])
   const [equity, setEquity] = useState([])
+  const [instruments, setInstruments] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [showImport, setShowImport] = useState(false)
+  const [showBrokers, setShowBrokers] = useState(false)
+
+  // Cursor spotlight: track mouse over .ds-spotlight elements
+  useEffect(() => {
+    const onMove = e => {
+      const els = document.querySelectorAll('.ds-spotlight')
+      els.forEach(el => {
+        const r = el.getBoundingClientRect()
+        if (e.clientX < r.left - 80 || e.clientX > r.right + 80 ||
+            e.clientY < r.top - 80 || e.clientY > r.bottom + 80) return
+        el.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`)
+        el.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`)
+      })
+    }
+    window.addEventListener('pointermove', onMove)
+    return () => window.removeEventListener('pointermove', onMove)
+  }, [])
 
   const fetchData = useCallback(() => {
     const jq = activeJournal ? `?journal_id=${activeJournal.id}` : ''
@@ -1147,30 +1575,35 @@ export default function Dashboard() {
       api.get(`/stats${jq}`),
       api.get(`/trades?limit=10${activeJournal ? `&journal_id=${activeJournal.id}` : ''}`),
       api.get(`/stats/equity-curve${jq}`),
-    ]).then(([sRes, tRes, eRes]) => {
+      api.get(`/stats/instrument${jq}`),
+    ]).then(([sRes, tRes, eRes, iRes]) => {
       setStats(sRes.data)
       setTrades(tRes.data)
       setEquity(eRes.data)
+      setInstruments(iRes.data.slice(0, 6))
     }).catch(console.error)
       .finally(() => setLoading(false))
   }, [activeJournal?.id])
 
   useEffect(() => {
+    if (loadingJournals) return   // wait for activeJournal to resolve before fetching
     setLoading(true)
     fetchData()
-  }, [fetchData])
+  }, [fetchData, loadingJournals])
 
   const handleDelete = async (id) => {
     if (!confirm('Delete this trade?')) return
     await api.delete(`/trades/${id}`)
     setTrades(ts => ts.filter(t => t.id !== id))
     const jq = activeJournal ? `?journal_id=${activeJournal.id}` : ''
-    const [sRes, eRes] = await Promise.all([
+    const [sRes, eRes, iRes] = await Promise.all([
       api.get(`/stats${jq}`),
       api.get(`/stats/equity-curve${jq}`),
+      api.get(`/stats/instrument${jq}`),
     ])
     setStats(sRes.data)
     setEquity(eRes.data)
+    setInstruments(iRes.data.slice(0, 6))
   }
 
   if (loading) {
@@ -1186,6 +1619,16 @@ export default function Dashboard() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--ds-bg)', transition: 'background 0.15s' }}>
+      {showBrokers && (
+        <BrokerSettings onClose={() => setShowBrokers(false)} />
+      )}
+      {showImport && (
+        <ImportModal
+          onClose={() => setShowImport(false)}
+          onImported={() => { setShowImport(false); fetchData() }}
+          activeJournal={activeJournal}
+        />
+      )}
       {showModal && (
         <QuickLogModal
           onClose={() => setShowModal(false)}
@@ -1194,44 +1637,26 @@ export default function Dashboard() {
         />
       )}
 
-      <Topbar activeJournal={activeJournal} />
+      <Topbar
+        activeJournal={activeJournal}
+        onImport={() => setShowImport(true)}
+        onBrokers={() => setShowBrokers(true)}
+      />
+      <TodayStrip stats={stats} />
       <TickerStrip quotes={quotes} />
 
-      <main style={{ padding: '28px 28px 120px', maxWidth: 1200 }}>
+      <main className="ds-main">
         <StatsGrid stats={stats} />
         <EquityCurve equity={equity} theme={theme} />
+        <TradeCalendar equity={equity} />
+        <InstrumentTable instruments={instruments} />
         <RecentTradesTable trades={trades} onDelete={handleDelete} />
       </main>
 
       {/* Floating action button — enters from center on load */}
       <button
+        className="ds-fab"
         onClick={() => setShowModal(true)}
-        style={{
-          position: 'fixed',
-          bottom: 36,
-          right: 40,
-          zIndex: 50,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '16px 28px',
-          borderRadius: 50,
-          border: 'none',
-          background: 'var(--ds-green)',
-          color: '#fff',
-          fontSize: 16,
-          fontWeight: 700,
-          letterSpacing: '-0.2px',
-          cursor: 'pointer',
-          boxShadow: '0 8px 32px rgba(29,158,117,0.45), 0 2px 8px rgba(0,0,0,0.25)',
-          transition: 'box-shadow 0.15s',
-        }}
-        onMouseEnter={e => {
-          e.currentTarget.style.boxShadow = '0 14px 36px rgba(29,158,117,0.6), 0 4px 12px rgba(0,0,0,0.25)'
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.boxShadow = '0 8px 32px rgba(29,158,117,0.45), 0 2px 8px rgba(0,0,0,0.25)'
-        }}
       >
         <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
           <path d="M8 3v10M3 8h10" />

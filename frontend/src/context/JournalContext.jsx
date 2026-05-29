@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import api from '../api.js'
 
 const JournalContext = createContext(null)
@@ -8,59 +8,66 @@ export function JournalProvider({ children }) {
   const [activeJournal, setActiveJournal] = useState(null)
   const [loadingJournals, setLoadingJournals] = useState(true)
 
-  const fetchJournals = async () => {
+  const fetchJournals = useCallback(async () => {
     try {
       const { data } = await api.get('/journals')
       setJournals(data)
-      const savedId = parseInt(localStorage.getItem('activeJournalId'))
-      const saved = data.find(j => j.id === savedId)
-      const def = data.find(j => j.is_default) || data[0]
-      setActiveJournal(saved || def || null)
-    } catch {
-      // not logged in
+      setActiveJournal(prev => {
+        // Keep current selection if still valid
+        if (prev && data.find(j => j.id === prev.id)) return prev
+        return data[0] ?? null
+      })
+    } catch (e) {
+      console.error('Failed to fetch journals', e)
     } finally {
       setLoadingJournals(false)
     }
-  }
-
-  useEffect(() => {
-    if (localStorage.getItem('token')) fetchJournals()
-    else setLoadingJournals(false)
   }, [])
 
-  const switchJournal = (journal) => {
+  useEffect(() => {
+    fetchJournals()
+  }, [fetchJournals])
+
+  const switchJournal = useCallback((journal) => {
     setActiveJournal(journal)
-    localStorage.setItem('activeJournalId', String(journal.id))
-  }
+  }, [])
 
-  const addJournal = (journal) => {
-    setJournals(prev => [...prev, journal])
-    if (!activeJournal) {
-      setActiveJournal(journal)
-      localStorage.setItem('activeJournalId', String(journal.id))
-    }
-  }
+  const addJournal = useCallback(async (journalData) => {
+    const { data } = await api.post('/journals', journalData)
+    setJournals(prev => [...prev, data])
+    setActiveJournal(data)
+    return data
+  }, [])
 
-  const removeJournal = (id) => {
+  const removeJournal = useCallback(async (journalId) => {
+    await api.delete(`/journals/${journalId}`)
     setJournals(prev => {
-      const next = prev.filter(j => j.id !== id)
-      if (activeJournal?.id === id) {
-        const fallback = next[0] || null
-        setActiveJournal(fallback)
-        if (fallback) localStorage.setItem('activeJournalId', String(fallback.id))
-        else localStorage.removeItem('activeJournalId')
-      }
-      return next
+      const updated = prev.filter(j => j.id !== journalId)
+      setActiveJournal(curr => {
+        if (curr?.id === journalId) return updated[0] ?? null
+        return curr
+      })
+      return updated
     })
-  }
+  }, [])
 
   return (
-    <JournalContext.Provider value={{ journals, activeJournal, loadingJournals, switchJournal, addJournal, removeJournal, fetchJournals }}>
+    <JournalContext.Provider value={{
+      journals,
+      activeJournal,
+      loadingJournals,
+      fetchJournals,
+      switchJournal,
+      addJournal,
+      removeJournal,
+    }}>
       {children}
     </JournalContext.Provider>
   )
 }
 
 export function useJournal() {
-  return useContext(JournalContext)
+  const ctx = useContext(JournalContext)
+  if (!ctx) throw new Error('useJournal must be used inside JournalProvider')
+  return ctx
 }

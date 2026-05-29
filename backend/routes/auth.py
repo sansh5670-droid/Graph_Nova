@@ -10,7 +10,7 @@ import bcrypt
 import os
 
 from database import get_db
-from models import User, UserCreate, UserLogin, UserResponse, Token
+from models import User, UserCreate, UserLogin, UserResponse, Token, Journal
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -62,14 +62,33 @@ def signup(data: UserCreate, db: Session = Depends(get_db)):
     if db.query(User).filter(User.username == data.username).first():
         raise HTTPException(status_code=400, detail="Username already taken")
 
+    referred_by_id = None
+    if data.referral_code:
+        referrer = db.query(User).filter(User.referral_code == data.referral_code).first()
+        if referrer:
+            referred_by_id = referrer.id
+
     user = User(
         email=data.email,
         username=data.username,
         hashed_password=hash_password(data.password),
+        referred_by_id=referred_by_id,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    # Create a default portfolio for every new user
+    default_journal = Journal(
+        user_id=user.id,
+        name="My Portfolio",
+        market_type="stocks",
+        description="",
+        color="#1D9E75",
+        is_default=True,
+    )
+    db.add(default_journal)
+    db.commit()
 
     token = create_access_token({"sub": str(user.id)})
     return Token(access_token=token, token_type="bearer", user=UserResponse.model_validate(user))
@@ -120,6 +139,8 @@ def google_auth(data: GoogleAuthRequest, db: Session = Depends(get_db)):
         db.add(user)
         db.commit()
         db.refresh(user)
+        db.add(Journal(user_id=user.id, name="My Portfolio", market_type="stocks", color="#1D9E75", is_default=True))
+        db.commit()
 
     token = create_access_token({"sub": str(user.id)})
     return Token(access_token=token, token_type="bearer", user=UserResponse.model_validate(user))

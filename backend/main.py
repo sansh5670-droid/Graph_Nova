@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from database import Base, engine
-from routes import auth, trades, stats, ai, market, strategies, journals
+from routes import auth, trades, stats, ai, market, strategies, journals, imports, brokers, settings, checklist, referral, payment
 
 Base.metadata.create_all(bind=engine)
 
@@ -24,6 +24,12 @@ app.include_router(ai.router)
 app.include_router(market.router)
 app.include_router(strategies.router)
 app.include_router(journals.router)
+app.include_router(imports.router)
+app.include_router(brokers.router)
+app.include_router(settings.router)
+app.include_router(checklist.router)
+app.include_router(referral.router)
+app.include_router(payment.router)
 
 @app.get("/")
 def root():

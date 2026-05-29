@@ -15,7 +15,6 @@ const FALLBACK = [
   { name: 'ICICI BANK', price:  1228.50, change:   6.20, change_pct: 0.51, up: true  },
   { name: 'SBIN',       price:   820.40, change:   4.10, change_pct: 0.50, up: false },
   { name: 'ITC',        price:   468.90, change:   2.30, change_pct: 0.49, up: true  },
-  { name: 'TATAMOTORS', price:   972.10, change:  18.40, change_pct: 1.93, up: true  },
   { name: 'ADANIENT',   price:  2694.80, change:  32.10, change_pct: 1.18, up: false },
   { name: 'LT',         price:  3604.20, change:  22.10, change_pct: 0.62, up: true  },
   { name: 'AXISBANK',   price:  1148.30, change:   8.40, change_pct: 0.74, up: true  },

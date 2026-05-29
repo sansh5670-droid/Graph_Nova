@@ -92,7 +92,7 @@ export default function SetupWizard() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-      <div style={{ width: '100%', maxWidth: 560, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '40px 36px' }}>
+      <div style={{ width: '100%', maxWidth: 560, background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 16, padding: '40px 36px' }}>
 
         {/* Progress */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 32 }}>
@@ -101,14 +101,14 @@ export default function SetupWizard() {
               <div style={{
                 width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: 12, fontWeight: 700,
-                background: step >= n ? 'var(--green)' : 'var(--surface-raised)',
+                background: step >= n ? 'var(--green)' : 'var(--ds-surface-2)',
                 color: step >= n ? '#fff' : 'var(--text-muted)',
-                border: step >= n ? 'none' : '1px solid var(--border)',
+                border: step >= n ? 'none' : '1px solid var(--ds-border)',
               }}>
                 {step > n ? '✓' : n}
               </div>
               {n < 2 && (
-                <div style={{ width: 40, height: 2, background: step > n ? 'var(--green)' : 'var(--border)', borderRadius: 2 }} />
+                <div style={{ width: 40, height: 2, background: step > n ? 'var(--green)' : 'var(--ds-border)', borderRadius: 2 }} />
               )}
             </div>
           ))}
@@ -121,7 +121,7 @@ export default function SetupWizard() {
         {step === 1 && (
           <>
             <div style={{ marginBottom: 28 }}>
-              <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 6px', color: 'var(--text-primary)' }}>Create your first journal</h2>
+              <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 6px', color: 'var(--ds-text)' }}>Create your first journal</h2>
               <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>Give it a name and pick your market. You can create more journals later.</p>
             </div>
 
@@ -148,15 +148,15 @@ export default function SetupWizard() {
                     style={{
                       padding: '12px 8px',
                       borderRadius: 10,
-                      border: marketType === mt.value ? `2px solid var(--green)` : '1px solid var(--border)',
-                      background: marketType === mt.value ? 'rgba(29,158,117,0.08)' : 'var(--surface-raised)',
+                      border: marketType === mt.value ? `2px solid var(--green)` : '1px solid var(--ds-border)',
+                      background: marketType === mt.value ? 'rgba(29,158,117,0.08)' : 'var(--ds-surface-2)',
                       cursor: 'pointer',
                       textAlign: 'center',
                       transition: 'all 0.15s',
                     }}
                   >
                     <div style={{ fontSize: 22, marginBottom: 4 }}>{mt.icon}</div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{mt.label}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ds-text)' }}>{mt.label}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{mt.desc}</div>
                   </button>
                 ))}
@@ -173,9 +173,9 @@ export default function SetupWizard() {
                     onClick={() => setColor(c)}
                     style={{
                       width: 32, height: 32, borderRadius: '50%', background: c,
-                      border: color === c ? '3px solid var(--text-primary)' : '3px solid transparent',
+                      border: color === c ? '3px solid var(--ds-text)' : '3px solid transparent',
                       cursor: 'pointer', outline: 'none', boxSizing: 'border-box',
-                      boxShadow: color === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : 'none',
+                      boxShadow: color === c ? `0 0 0 2px var(--ds-surface), 0 0 0 4px ${c}` : 'none',
                       transition: 'all 0.15s',
                     }}
                   />
@@ -200,7 +200,7 @@ export default function SetupWizard() {
         {step === 2 && (
           <>
             <div style={{ marginBottom: 28 }}>
-              <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 6px', color: 'var(--text-primary)' }}>Add your strategies</h2>
+              <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 6px', color: 'var(--ds-text)' }}>Add your strategies</h2>
               <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>Pick your go-to setups. These will appear as quick chips when logging trades.</p>
             </div>
 
@@ -216,9 +216,9 @@ export default function SetupWizard() {
                       onClick={() => toggleStrategy(name)}
                       style={{
                         padding: '6px 14px', borderRadius: 20, fontSize: 13, fontWeight: 500,
-                        border: selected ? '1px solid var(--green)' : '1px solid var(--border)',
-                        background: selected ? 'rgba(29,158,117,0.12)' : 'var(--surface-raised)',
-                        color: selected ? 'var(--green)' : 'var(--text-secondary)',
+                        border: selected ? '1px solid var(--green)' : '1px solid var(--ds-border)',
+                        background: selected ? 'rgba(29,158,117,0.12)' : 'var(--ds-surface-2)',
+                        color: selected ? 'var(--green)' : 'var(--ds-text-sec)',
                         cursor: 'pointer', transition: 'all 0.15s',
                       }}
                     >
@@ -247,7 +247,7 @@ export default function SetupWizard() {
             </div>
 
             {selectedStrategies.length > 0 && (
-              <div style={{ marginTop: 16, padding: '10px 14px', background: 'var(--surface-raised)', borderRadius: 8, border: '1px solid var(--border)' }}>
+              <div style={{ marginTop: 16, padding: '10px 14px', background: 'var(--ds-surface-2)', borderRadius: 8, border: '1px solid var(--ds-border)' }}>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>Selected ({selectedStrategies.length})</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {selectedStrategies.map(name => (

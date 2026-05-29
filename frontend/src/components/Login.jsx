@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import api from '../api.js'
 import { useMarketData } from '../hooks/useMarketData.js'
+import LogoMark from './LogoMark.jsx'
 import '../login.css'
 
 function fmtPrice(price) {
@@ -10,18 +11,6 @@ function fmtPrice(price) {
 }
 
 function pad(n) { return String(n).padStart(2, '0') }
-
-function BrandMark() {
-  return (
-    <svg viewBox="0 0 32 32" fill="none" width="100%" height="100%">
-      <rect x="3" y="20" width="4" height="8" rx="1" fill="#9FE1CB" opacity=".55"/>
-      <rect x="10" y="15" width="4" height="13" rx="1" fill="#5DCAA5" opacity=".8"/>
-      <rect x="17" y="10" width="4" height="18" rx="1" fill="#1D9E75"/>
-      <rect x="24" y="5" width="4" height="23" rx="1" fill="#0F6E56"/>
-      <circle cx="26" cy="3" r="2" fill="#5DCAA5"/>
-    </svg>
-  )
-}
 
 export default function Login() {
   const navigate = useNavigate()
@@ -196,7 +185,11 @@ export default function Login() {
       const { data } = await api.post(endpoint, payload)
       localStorage.setItem('token', data.access_token)
       localStorage.setItem('user', JSON.stringify(data.user))
-      navigate(mode === 'signup' ? '/app/setup' : '/')
+      if (data.user.plan === 'pro') {
+        navigate('/app/')
+      } else {
+        navigate(mode === 'signup' ? '/pricing?new=1' : '/pricing')
+      }
     } catch (err) {
       setError(err.response?.data?.detail || 'Something went wrong')
     } finally {
@@ -211,7 +204,7 @@ export default function Login() {
       const { data } = await api.post('/auth/google', { credential: credentialResponse.credential })
       localStorage.setItem('token', data.access_token)
       localStorage.setItem('user', JSON.stringify(data.user))
-      navigate('/')
+      navigate(data.user.plan === 'pro' ? '/app/' : '/pricing?new=1')
     } catch (err) {
       setError(err.response?.data?.detail || 'Google sign-in failed')
     } finally {
@@ -252,7 +245,7 @@ export default function Login() {
 
           <div className="li-top-bar">
             <a className="li-brand" href="/" onClick={e => { e.preventDefault(); navigate('/') }}>
-              <span className="li-brand-mark"><BrandMark /></span>
+              <span className="li-brand-mark"><LogoMark size={32} /></span>
               <span>Graph<span className="li-brand-nova">Nova</span></span>
             </a>
             <a className="li-back" href="/" onClick={e => { e.preventDefault(); navigate('/') }}>
