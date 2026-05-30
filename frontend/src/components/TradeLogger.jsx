@@ -807,36 +807,60 @@ function Step1({ t, set }) {
       {/* Currency selector */}
       <LtField label="Currency">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
-            {[{ v: 'INR', label: '₹ INR' }, { v: 'USD', label: '$ USD' }].map((opt, i) => (
-              <button
-                key={opt.v}
-                type="button"
-                onClick={() => set({ currency: opt.v })}
-                style={{
-                  padding: '8px 20px', border: 'none', cursor: 'pointer',
-                  fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 600,
-                  background: t.currency === opt.v ? 'var(--green)' : 'transparent',
-                  color: t.currency === opt.v ? '#fff' : 'var(--text-secondary)',
-                  transition: 'background 0.15s, color 0.15s',
-                  borderRight: i === 0 ? '1px solid var(--border)' : 'none',
-                  whiteSpace: 'nowrap',
-                }}
-              >{opt.label}</button>
-            ))}
+          {/* Pill toggle */}
+          <div style={{
+            display: 'inline-flex', padding: 3,
+            background: 'var(--bg-tertiary)', border: '1px solid var(--border)',
+            borderRadius: 999, gap: 2,
+          }}>
+            {[
+              { v: 'INR', flag: '🇮🇳', label: 'INR' },
+              { v: 'USD', flag: '🇺🇸', label: 'USD' },
+            ].map(opt => {
+              const active = t.currency === opt.v
+              return (
+                <button
+                  key={opt.v}
+                  type="button"
+                  onClick={() => set({ currency: opt.v })}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '6px 14px', border: 'none', cursor: 'pointer',
+                    borderRadius: 999, fontFamily: 'var(--mono)', fontSize: 12.5,
+                    fontWeight: 600, whiteSpace: 'nowrap', transition: 'all 0.18s',
+                    background: active ? 'var(--green)' : 'transparent',
+                    color: active ? '#fff' : 'var(--text-secondary)',
+                    boxShadow: active ? '0 2px 8px rgba(29,158,117,0.35)' : 'none',
+                  }}
+                >
+                  <span style={{ fontSize: 14 }}>{opt.flag}</span>
+                  {opt.label}
+                </button>
+              )
+            })}
           </div>
+
+          {/* USD rate input — shown only when USD selected */}
           {t.currency === 'USD' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--mono)', whiteSpace: 'nowrap' }}>1 USD =</span>
-              <div className="lt-num" style={{ width: 90 }}>
-                <span className="lt-num-px">₹</span>
-                <input
-                  type="text" inputMode="decimal" className="lt-num-i"
-                  value={t.usdRate}
-                  onChange={e => set({ usdRate: e.target.value.replace(/[^0-9.]/g, '') })}
-                  style={{ padding: '6px 8px' }}
-                />
-              </div>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: '6px 12px', background: 'var(--bg-tertiary)',
+              border: '1px solid var(--border)', borderRadius: 8,
+            }}>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--mono)', whiteSpace: 'nowrap' }}>
+                1 USD =
+              </span>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>₹</span>
+              <input
+                type="text" inputMode="decimal"
+                value={t.usdRate}
+                onChange={e => set({ usdRate: e.target.value.replace(/[^0-9.]/g, '') })}
+                style={{
+                  width: 56, border: 'none', outline: 'none', background: 'transparent',
+                  fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 600,
+                  color: 'var(--text-primary)', padding: 0,
+                }}
+              />
             </div>
           )}
         </div>
