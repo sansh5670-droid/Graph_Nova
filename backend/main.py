@@ -9,6 +9,22 @@ from routes import auth, trades, stats, ai, market, strategies, journals, import
 
 Base.metadata.create_all(bind=engine)
 
+# ── Safe column migrations (ADD IF NOT EXISTS) ────────────────
+def _run_migrations():
+    migrations = [
+        "ALTER TABLE strategies ADD COLUMN IF NOT EXISTS status VARCHAR DEFAULT 'Active'",
+        "ALTER TABLE strategies ADD COLUMN IF NOT EXISTS playbook JSON",
+    ]
+    with engine.connect() as conn:
+        for sql in migrations:
+            try:
+                conn.execute(__import__('sqlalchemy').text(sql))
+                conn.commit()
+            except Exception:
+                pass
+
+_run_migrations()
+
 app = FastAPI(title="GraphNova API", description="AI-Powered Trading Journal", version="1.0.0")
 
 app.add_middleware(
