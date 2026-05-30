@@ -1464,10 +1464,10 @@ export default function PastTrades() {
       {/* Log Trade modal */}
       {logOpen && (
         <div
-          style={{ position: 'fixed', inset: 0, zIndex: 1500, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 1500, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
           onClick={() => setLogOpen(false)}
         >
-          <div onClick={e => e.stopPropagation()}>
+          <div style={{ width: '100%', maxWidth: 620, padding: '0 0 0 0' }} onClick={e => e.stopPropagation()}>
             <TradeLogger onClose={() => { setLogOpen(false); fetchTrades() }} />
           </div>
         </div>

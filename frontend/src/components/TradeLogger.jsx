@@ -592,24 +592,65 @@ function injectLtCss() {
 
 /* ── Mobile responsive overrides ── */
 @media (max-width: 640px) {
+  /* Full-screen bottom sheet on mobile */
   .lt-win {
-    width: calc(100vw - 16px) !important;
-    max-height: calc(100vh - 32px) !important;
-    border-radius: 10px !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: 96vh !important;
+    border-radius: 16px 16px 0 0 !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
   }
-  .lt-dir {
-    grid-template-columns: 1fr 1fr;
+
+  /* Compact header */
+  .lt-hd { padding: 10px 12px; }
+  .lt-sep { display: none; }
+  .lt-step-label { display: none; }
+
+  /* Scrollable compact progress bar */
+  .lt-prog {
+    gap: 6px; padding: 8px 12px;
+    overflow-x: auto; flex-wrap: nowrap;
   }
-  .lt-exec-row {
-    grid-template-columns: 1fr;
-  }
-  .lt-mind-grid {
-    grid-template-columns: 1fr;
-  }
+  .lt-pseg { gap: 5px; }
+  .lt-pl { font-size: 9.5px; letter-spacing: 0; }
+
+  /* Smaller step padding */
+  .lt-step { padding: 14px 14px 16px; gap: 14px; }
+
+  /* Stack all 2-col grids */
+  .lt-exec-row { grid-template-columns: 1fr; }
+  .lt-mind-grid { grid-template-columns: 1fr; }
+  .lt-dir { grid-template-columns: 1fr 1fr; }
+
+  /* Metrics: 3 cols still but tighter */
   .lt-metrics {
     grid-template-columns: repeat(3, 1fr);
+    padding: 10px 12px; gap: 8px;
   }
-  .lt-page-wrap { padding: 12px; }
+  .lt-mt + .lt-mt { padding-left: 8px; }
+  .lt-mt-v { font-size: 14px; }
+
+  /* Compact footer */
+  .lt-ft { padding: 10px 12px; gap: 8px; }
+  .lt-ft-l { display: none; }
+  .lt-ft-r { width: 100%; justify-content: space-between; }
+  .lt-btn-primary { flex: 1; justify-content: center; }
+  .lt-btn-ghost { flex: none; }
+
+  /* Ladder shorter on mobile */
+  .lt-ladder { height: 200px; }
+  .lt-ladder-empty { height: 200px; }
+
+  /* Success screen */
+  .lt-success { padding: 20px 14px 14px; }
+  .lt-success-actions { flex-direction: column; }
+  .lt-btn-go { width: 100%; text-align: center; }
+
+  /* Standalone page mode */
+  .lt-page-wrap { padding: 0; }
   .lt-page-win { width: 100%; }
 }
 `
