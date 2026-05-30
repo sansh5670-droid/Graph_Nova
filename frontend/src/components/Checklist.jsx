@@ -390,12 +390,18 @@ export default function Checklist() {
 
   useEffect(() => {
     Promise.all([
-      loadItems(),
-      api.get('/trades?per_page=10000').then(r => {
-        const raw = r.data
-        setTrades(Array.isArray(raw) ? raw : (raw?.items ?? []))
-      }).catch(() => {}),
-    ]).finally(() => setLoading(false))
+      api.get('/checklist'),
+      api.get('/trades?per_page=10000').catch(() => ({ data: [] })),
+    ]).then(([clRes, trRes]) => {
+      const clItems = clRes.data ?? []
+      setItems(clItems)
+      const raw = trRes.data
+      setTrades(Array.isArray(raw) ? raw : (raw?.items ?? []))
+      // Auto-seed on first visit so users don't see empty sections
+      if (clItems.length === 0) {
+        seedDefaults()
+      }
+    }).finally(() => setLoading(false))
   }, [])
 
   const onToggle = id => setChecked(prev => ({ ...prev, [id]: !prev[id] }))

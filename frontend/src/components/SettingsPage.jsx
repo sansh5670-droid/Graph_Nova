@@ -315,10 +315,15 @@ function ProfileSection({ profile, setProfile, onSave, saving, dirty }) {
             marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--ds-border)',
             position: 'relative', zIndex: 1,
           }}>
-            {[['Net P&L', '+₹61,000', true], ['Win Rate', '68%', false], ['Trades', '25', false], ['Avg R', '+1.6R', true]].map(([l, v, up]) => (
+            {[
+              ['Net P&L',       traderStats.net,     traderStats.netUp],
+              ['Win Rate',      traderStats.winRate, false],
+              ['Trades',        traderStats.trades,  false],
+              ['Profit Factor', traderStats.pf,      traderStats.pfUp],
+            ].map(([l, v, up]) => (
               <div key={l} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{ fontSize: 9.5, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: 'var(--ds-mono)' }}>{l}</span>
-                <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.02em', color: up ? 'var(--ds-green)' : 'var(--ds-text)' }}>{v}</span>
+                <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.02em', color: up ? 'var(--ds-green)' : 'var(--ds-text)' }}>{v ?? '—'}</span>
               </div>
             ))}
           </div>
@@ -1078,6 +1083,23 @@ export default function SettingsPage() {
   const navigate   = useNavigate()
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}')
   const isGoogle   = !storedUser.has_password
+
+  // Real stats from API
+  const [traderStats, setTraderStats] = useState({})
+  useEffect(() => {
+    api.get('/stats').then(r => {
+      const d = r.data
+      const pf = d.profit_factor
+      setTraderStats({
+        net:     d.total_pnl != null ? (d.total_pnl >= 0 ? '+₹' : '−₹') + Math.abs(Math.round(d.total_pnl)).toLocaleString('en-IN') : '—',
+        winRate: d.win_rate  != null ? Math.round(d.win_rate) + '%' : '—',
+        trades:  d.total_trades != null ? String(d.total_trades) : '—',
+        pf:      pf != null ? (pf === Infinity ? '∞' : pf.toFixed(1) + '×') : '—',
+        netUp:   d.total_pnl > 0,
+        pfUp:    pf > 1,
+      })
+    }).catch(() => {})
+  }, [])
 
   // Section routing
   const [section, setSection] = useState('profile')
