@@ -315,17 +315,7 @@ function ProfileSection({ profile, setProfile, onSave, saving, dirty }) {
             marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--ds-border)',
             position: 'relative', zIndex: 1,
           }}>
-            {[
-              ['Net P&L',       traderStats.net,     traderStats.netUp],
-              ['Win Rate',      traderStats.winRate, false],
-              ['Trades',        traderStats.trades,  false],
-              ['Profit Factor', traderStats.pf,      traderStats.pfUp],
-            ].map(([l, v, up]) => (
-              <div key={l} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span style={{ fontSize: 9.5, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: 'var(--ds-mono)' }}>{l}</span>
-                <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.02em', color: up ? 'var(--ds-green)' : 'var(--ds-text)' }}>{v ?? '—'}</span>
-              </div>
-            ))}
+            <TraderStatRow />
           </div>
         </div>
       </Card>
@@ -1076,6 +1066,34 @@ function DataSection({ username, showToast, navigate }) {
   )
 }
 
+/* ── Trader card live stats (isolated so a fetch error can't crash the page) ── */
+function TraderStatRow() {
+  const [s, setS] = useState(null)
+  useEffect(() => {
+    api.get('/stats').then(r => setS(r.data)).catch(() => {})
+  }, [])
+  const fmtPnl = (n) => n == null ? '—' : (n >= 0 ? '+₹' : '−₹') + Math.abs(Math.round(n)).toLocaleString('en-IN')
+  const items = s ? [
+    { l: 'Net P&L',       v: fmtPnl(s.total_pnl),                                up: s.total_pnl > 0 },
+    { l: 'Win Rate',      v: s.win_rate != null ? Math.round(s.win_rate) + '%' : '—', up: false },
+    { l: 'Trades',        v: s.total_trades != null ? String(s.total_trades) : '—',   up: false },
+    { l: 'Profit Factor', v: s.profit_factor != null ? s.profit_factor.toFixed(1) + '×' : '—', up: s.profit_factor > 1 },
+  ] : [
+    { l: 'Net P&L', v: '…', up: false }, { l: 'Win Rate', v: '…', up: false },
+    { l: 'Trades',  v: '…', up: false }, { l: 'Profit Factor', v: '…', up: false },
+  ]
+  return (
+    <>
+      {items.map(({ l, v, up }) => (
+        <div key={l} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <span style={{ fontSize: 9.5, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: 'var(--ds-mono)' }}>{l}</span>
+          <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.02em', color: up ? 'var(--ds-green)' : 'var(--ds-text)' }}>{v}</span>
+        </div>
+      ))}
+    </>
+  )
+}
+
 /* ══════════════════════════════ MAIN ══════════════════════════════════ */
 export default function SettingsPage() {
   injectStStyles()
@@ -1083,23 +1101,6 @@ export default function SettingsPage() {
   const navigate   = useNavigate()
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}')
   const isGoogle   = !storedUser.has_password
-
-  // Real stats from API
-  const [traderStats, setTraderStats] = useState({})
-  useEffect(() => {
-    api.get('/stats').then(r => {
-      const d = r.data
-      const pf = d.profit_factor
-      setTraderStats({
-        net:     d.total_pnl != null ? (d.total_pnl >= 0 ? '+₹' : '−₹') + Math.abs(Math.round(d.total_pnl)).toLocaleString('en-IN') : '—',
-        winRate: d.win_rate  != null ? Math.round(d.win_rate) + '%' : '—',
-        trades:  d.total_trades != null ? String(d.total_trades) : '—',
-        pf:      pf != null ? (pf === Infinity ? '∞' : pf.toFixed(1) + '×') : '—',
-        netUp:   d.total_pnl > 0,
-        pfUp:    pf > 1,
-      })
-    }).catch(() => {})
-  }, [])
 
   // Section routing
   const [section, setSection] = useState('profile')
