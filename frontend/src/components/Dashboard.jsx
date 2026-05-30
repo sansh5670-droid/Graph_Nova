@@ -253,6 +253,171 @@ function StatsGrid({ stats }) {
   )
 }
 
+/* ── Equity SVG chart (segment-coloured like scope360) ──────── */
+function EquitySVGChart({ filtered, ys, greenStroke, tickColor, peakIdx }) {
+  const svgRef = useRef(null)
+  const [tip, setTip] = useState(null)
+  const RED = '#e05454'
+
+  const W = 800, H = 230
+  const PAD = { l: 58, r: 12, t: 14, b: 34 }
+  const cW = W - PAD.l - PAD.r
+  const cH = H - PAD.t - PAD.b
+
+  const rawMin = Math.min(...ys, 0)
+  const rawMax = Math.max(...ys, 0)
+  const pad    = (rawMax - rawMin) * 0.08 || 1000
+  const minY   = rawMin - pad * 0.3
+  const maxY   = rawMax + pad
+  const yRange = maxY - minY
+
+  const toX = (i) => PAD.l + (i / Math.max(filtered.length - 1, 1)) * cW
+  const toY = (y) => PAD.t + cH - ((y - minY) / yRange) * cH
+  const zeroY = toY(0)
+
+  // Line path
+  const pts  = ys.map((y, i) => [toX(i), toY(y)])
+  const line = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const fill = `${line} L${pts[pts.length-1][0].toFixed(1)},${zeroY.toFixed(1)} L${pts[0][0].toFixed(1)},${zeroY.toFixed(1)} Z`
+
+  // Per-segment direction
+  const segs = []
+  for (let i = 1; i < pts.length; i++) {
+    segs.push({ x1: pts[i-1][0], y1: pts[i-1][1], x2: pts[i][0], y2: pts[i][1], up: ys[i] >= ys[i-1] })
+  }
+
+  // Y-axis nice ticks
+  const magnitude = Math.pow(10, Math.floor(Math.log10(yRange / 4)))
+  const niceStep  = [1,2,5,10].map(m => m * magnitude).find(s => yRange / s <= 7) || magnitude
+  const yTicks    = []
+  for (let v = Math.ceil(minY / niceStep) * niceStep; v <= maxY; v += niceStep) yTicks.push(v)
+
+  // X-axis labels (~6)
+  const xStep   = Math.max(1, Math.floor(filtered.length / 6))
+  const xLabels = filtered.reduce((acc, p, i) => {
+    if (i % xStep === 0 || i === filtered.length - 1) acc.push({ p, i })
+    return acc
+  }, [])
+
+  // Hover
+  const onMove = (e) => {
+    const rect = svgRef.current?.getBoundingClientRect()
+    if (!rect || !filtered.length) return
+    const ratio = (e.clientX - rect.left) / rect.width
+    const idx   = Math.max(0, Math.min(filtered.length - 1, Math.round(ratio * (filtered.length - 1))))
+    setTip({ idx, x: toX(idx), y: toY(ys[idx]), pnl: ys[idx], date: filtered[idx].date })
+  }
+
+  const fmtTick = (v) => {
+    const abs = Math.abs(v), sign = v < 0 ? '−' : ''
+    if (abs >= 100000) return `${sign}₹${(abs/100000).toFixed(1)}L`
+    if (abs >= 1000)   return `${sign}₹${(abs/1000).toFixed(abs >= 10000 ? 0 : 1)}k`
+    return `${sign}₹${abs.toFixed(0)}`
+  }
+
+  const peakPt = filtered[peakIdx]
+
+  return (
+    <div style={{ position: 'relative', marginTop: 6 }}>
+      <svg ref={svgRef} width="100%" viewBox={`0 0 ${W} ${H}`}
+        style={{ display: 'block', overflow: 'visible', cursor: 'crosshair' }}
+        onMouseMove={onMove} onMouseLeave={() => setTip(null)}>
+        <defs>
+          <linearGradient id="eqUp" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stopColor={greenStroke} stopOpacity="0.20"/>
+            <stop offset="70%"  stopColor={greenStroke} stopOpacity="0.05"/>
+            <stop offset="100%" stopColor={greenStroke} stopOpacity="0"/>
+          </linearGradient>
+        </defs>
+
+        {/* Zero baseline */}
+        {(minY < 0 || maxY >= 0) && (
+          <line x1={PAD.l} y1={zeroY} x2={W - PAD.r} y2={zeroY}
+            stroke="rgba(150,150,150,0.22)" strokeWidth="1" strokeDasharray="3 4"/>
+        )}
+
+        {/* Fill */}
+        <path d={fill} fill="url(#eqUp)"/>
+
+        {/* Y-axis ticks */}
+        {yTicks.map((v, i) => {
+          const ty = toY(v)
+          if (ty < PAD.t - 8 || ty > H - PAD.b + 8) return null
+          return (
+            <text key={i} x={PAD.l - 7} y={ty + 3.5} textAnchor="end"
+              fontSize="10.5" fontFamily="'JetBrains Mono',monospace" fill={tickColor}>
+              {fmtTick(v)}
+            </text>
+          )
+        })}
+
+        {/* X-axis labels */}
+        {xLabels.map(({ p, i }) => (
+          <text key={i} x={toX(i)} y={H - 4} textAnchor="middle"
+            fontSize="10.5" fontFamily="'JetBrains Mono',monospace" fill={tickColor}>
+            {new Date(p.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+          </text>
+        ))}
+
+        {/* Coloured segments */}
+        <g strokeLinecap="round">
+          {segs.map((s, i) => (
+            <line key={i}
+              x1={s.x1.toFixed(1)} y1={s.y1.toFixed(1)}
+              x2={s.x2.toFixed(1)} y2={s.y2.toFixed(1)}
+              stroke={s.up ? greenStroke : RED} strokeWidth="2.2"/>
+          ))}
+        </g>
+
+        {/* Peak label */}
+        {peakPt && (
+          <g>
+            <circle cx={toX(peakIdx)} cy={toY(peakPt.cumulative_pnl)} r="3.5"
+              fill={greenStroke} stroke="var(--ds-surface)" strokeWidth="2"/>
+            <text x={toX(peakIdx)} y={toY(peakPt.cumulative_pnl) - 10}
+              textAnchor="middle" fontSize="10" fontFamily="'JetBrains Mono',monospace"
+              fill={greenStroke}>
+              Peak  {fmtTick(peakPt.cumulative_pnl)}
+            </text>
+          </g>
+        )}
+
+        {/* Hover crosshair */}
+        {tip && (
+          <g>
+            <line x1={tip.x} y1={PAD.t} x2={tip.x} y2={H - PAD.b}
+              stroke="rgba(160,160,160,0.3)" strokeWidth="1" strokeDasharray="3 3"/>
+            <circle cx={tip.x} cy={tip.y} r="4.5"
+              fill={tip.pnl >= 0 ? greenStroke : RED}
+              stroke="var(--ds-surface)" strokeWidth="2.5"/>
+          </g>
+        )}
+      </svg>
+
+      {/* Floating tooltip */}
+      {tip && (
+        <div style={{
+          position: 'absolute',
+          left: `${(tip.x / W) * 100}%`, top: `${(tip.y / H) * 100}%`,
+          transform: 'translate(-50%, -130%)',
+          background: 'var(--ds-surface)',
+          border: `1px solid ${tip.pnl >= 0 ? greenStroke : RED}`,
+          borderRadius: 6, padding: '5px 9px',
+          fontSize: 11, fontFamily: "'JetBrains Mono',monospace",
+          color: 'var(--ds-text)', whiteSpace: 'nowrap',
+          pointerEvents: 'none', zIndex: 10,
+          boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
+        }}>
+          <div style={{ color: 'var(--ds-text-muted)', fontSize: 10, marginBottom: 2 }}>{tip.date}</div>
+          <div style={{ color: tip.pnl >= 0 ? greenStroke : RED, fontWeight: 700, fontSize: 13 }}>
+            {fmtTick(tip.pnl)}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /* ── Equity curve ────────────────────────────────────────────── */
 function EquityCurve({ equity, theme }) {
   const [range, setRange] = useState('1M')
@@ -303,70 +468,7 @@ function EquityCurve({ equity, theme }) {
     )
   }
 
-  // Build traces: layered fills + line + peak marker
-  const xs = filtered.map(p => p.date)
   const ys = filtered.map(p => p.cumulative_pnl)
-  const fillAlphas = [0.18, 0.12, 0.07, 0.03]
-  const fillTraces = fillAlphas.map((a, i, arr) => ({
-    x: xs, y: ys,
-    type: 'scatter', mode: 'lines',
-    line: { width: 0, shape: 'spline', smoothing: 0.7 },
-    fill: 'tozeroy',
-    fillcolor: hexToRgba(greenStroke, a * (1 - i / arr.length / 2)),
-    hoverinfo: 'skip', showlegend: false,
-  }))
-  const lineTrace = {
-    x: xs, y: ys,
-    type: 'scatter', mode: 'lines',
-    line: { color: greenStroke, width: 2, shape: 'spline', smoothing: 0.7 },
-    hovertemplate: '<b>%{x}</b>  ₹%{y:,}<extra></extra>',
-    hoverlabel: { bgcolor: isLight ? '#ffffff' : '#0a0a0a', bordercolor: greenStroke, font: { color: isLight ? '#0a0a0a' : '#f0f0f0', size: 12 } },
-    showlegend: false,
-  }
-  const peakTrace = filtered.length ? {
-    x: [filtered[peakIdx].date],
-    y: [filtered[peakIdx].cumulative_pnl],
-    type: 'scatter', mode: 'markers',
-    marker: { color: greenStroke, size: 7, line: { width: 2, color: isLight ? '#fff' : '#0a0a0a' } },
-    hoverinfo: 'skip', showlegend: false,
-  } : null
-
-  const plotData = [...fillTraces, lineTrace, ...(peakTrace ? [peakTrace] : [])]
-
-  const layout = {
-    margin: { l: 56, r: 16, t: 28, b: 32 },
-    paper_bgcolor: 'rgba(0,0,0,0)',
-    plot_bgcolor:  'rgba(0,0,0,0)',
-    xaxis: {
-      showgrid: false, showline: false, zeroline: false,
-      showspikes: false, tickfont: { color: tickColor, size: 11 }, ticks: '',
-      fixedrange: true,
-    },
-    yaxis: {
-      showgrid: false, zeroline: false, showline: false,
-      showspikes: false, tickfont: { color: tickColor, size: 11 },
-      tickprefix: '₹', tickformat: ',.0f', ticks: '',
-      fixedrange: true,
-    },
-    showlegend: false,
-    hovermode: 'closest',
-    dragmode: false,
-    shapes: ys.some(y => y < 0) || ys.some(y => y > 0) ? [{
-      type: 'line', xref: 'paper', yref: 'y',
-      x0: 0, x1: 1, y0: 0, y1: 0,
-      line: { color: 'rgba(150,150,150,0.35)', width: 1, dash: 'dot' },
-    }] : [],
-    annotations: filtered.length ? [{
-      x: filtered[peakIdx].date,
-      y: filtered[peakIdx].cumulative_pnl,
-      text: `Peak  ₹${filtered[peakIdx].cumulative_pnl.toLocaleString('en-IN')}`,
-      showarrow: false, yshift: 18,
-      font: { family: "'JetBrains Mono', monospace", size: 10, color: greenStroke },
-      bgcolor: isLight ? 'rgba(255,255,255,0.92)' : 'rgba(10,10,10,0.92)',
-      bordercolor: hexToRgba(greenStroke, 0.4),
-      borderwidth: 1, borderpad: 3,
-    }] : [],
-  }
 
   const EqKpi = ({ label, value, tone, sub }) => (
     <div className="eq-kpi">
@@ -418,14 +520,7 @@ function EquityCurve({ equity, theme }) {
                sub={maxDD === 0 ? 'no drawdown' : 'from peak'} />
       </div>
 
-      <Plot
-        data={plotData}
-        layout={{ ...layout, height: 260 }}
-        config={{ displayModeBar: false, responsive: true, scrollZoom: false, doubleClick: false }}
-        style={{ width: '100%' }}
-        className="eq-plot"
-        useResizeHandler
-      />
+      <EquitySVGChart filtered={filtered} ys={ys} greenStroke={greenStroke} tickColor={tickColor} peakIdx={peakIdx} />
     </div>
   )
 }
