@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text, Date
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text, Date, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from pydantic import BaseModel
@@ -65,6 +65,8 @@ class Strategy(Base):
     description = Column(Text, nullable=True)
     timeframe = Column(String, nullable=True)
     market_type = Column(String, nullable=True)
+    status = Column(String, nullable=False, default="Active")   # Active | Testing | Retired
+    playbook = Column(JSON, nullable=True)                       # { thesis, entry[], exit[], risk{}, conditions[], avoid, market }
     created_at = Column(DateTime, server_default=func.now())
     user = relationship("User", back_populates="strategies")
 
@@ -185,6 +187,8 @@ class StrategyCreate(BaseModel):
     description: Optional[str] = None
     timeframe: Optional[str] = None
     market_type: Optional[str] = None
+    status: Optional[str] = "Active"
+    playbook: Optional[dict] = None
 
 class StrategyResponse(BaseModel):
     id: int
@@ -193,6 +197,8 @@ class StrategyResponse(BaseModel):
     description: Optional[str] = None
     timeframe: Optional[str] = None
     market_type: Optional[str] = None
+    status: str = "Active"
+    playbook: Optional[dict] = None
     created_at: datetime
     class Config:
         from_attributes = True
