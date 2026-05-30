@@ -1,5 +1,5 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-// In production, API calls go to /api/* which Vercel proxies to Railway
+// Dev → talks directly to local backend. Production → Vercel proxies /api/* to Railway
+const BASE_URL = import.meta.env.DEV ? 'http://localhost:8000' : '/api'
 
 function getToken() {
   return localStorage.getItem('token')
