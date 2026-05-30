@@ -219,12 +219,15 @@ function injectCss() {
 }
 
 /* ─── utils ─── */
-const pnlOf = (t) => (t.direction === 'Long' ? (t.exit_price - t.entry_price) : (t.entry_price - t.exit_price)) * t.quantity
-const rOf   = (t) => {
+const isLong  = (t) => (t.direction || '').toLowerCase() === 'long'
+const pnlOf   = (t) => (isLong(t) ? (t.exit_price - t.entry_price) : (t.entry_price - t.exit_price)) * t.quantity
+const rOf     = (t) => {
   const risk = Math.abs(t.entry_price - (t.stop_loss || t.entry_price))
-  return risk > 0 ? ((t.direction === 'Long' ? (t.exit_price - t.entry_price) : (t.entry_price - t.exit_price)) / risk) : 0
+  return risk > 0 ? ((isLong(t) ? (t.exit_price - t.entry_price) : (t.entry_price - t.exit_price)) / risk) : 0
 }
-const isWin = (t) => pnlOf(t) >= 0
+const isWin   = (t) => pnlOf(t) >= 0
+// API returns strategy field (not setup); match case-insensitively
+const tradeSetup = (t) => (t.strategy || t.setup || '').toLowerCase()
 
 const fmtInr = (n) => {
   const sign = n > 0 ? '+' : n < 0 ? '−' : ''
@@ -241,7 +244,7 @@ const compactInr = (n) => {
 const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 function statsFor(name, trades) {
-  const ts = trades.filter(t => t.setup === name).sort((a, b) => new Date(a.date) - new Date(b.date))
+  const ts = trades.filter(t => tradeSetup(t) === name.toLowerCase()).sort((a, b) => new Date(a.date) - new Date(b.date))
   const n = ts.length
   const wins = ts.filter(isWin).length
   const net = ts.reduce((s, t) => s + pnlOf(t), 0)
@@ -509,7 +512,7 @@ function DetailModal({ entry, trades, onClose, starred, onStar, onEdit }) {
                   const p = pnlOf(t), win = isWin(t)
                   return (
                     <div key={t.id} className="sp-mtrade">
-                      <span className={`sp-mt-dir ${t.direction?.toLowerCase()}`}>{t.direction === 'Long' ? '↑' : '↓'}</span>
+                      <span className={`sp-mt-dir ${t.direction?.toLowerCase()}`}>{isLong(t) ? '↑' : '↓'}</span>
                       <span className="sp-mt-ins">{t.instrument}</span>
                       <span className="sp-mt-date">{fmtDay(t.date)}</span>
                       <span className={`sp-mt-r ${rOf(t) >= 0 ? 'good' : 'bad'}`}>{rOf(t) >= 0 ? '+' : ''}{rOf(t).toFixed(2)}R</span>
