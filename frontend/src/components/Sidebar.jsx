@@ -279,7 +279,6 @@ export default function Sidebar() {
         { label: 'Morning Brief', path: '/app/morning-brief', Icon: Icons.Morning },
         { label: 'Checklist',     path: '/app/checklist',     Icon: Icons.Checklist },
         { label: 'Debrief',       path: '/app/debrief',       Icon: Icons.Debrief },
-        { label: 'Journal',       path: '/app/journal',       Icon: Icons.Journal },
       ],
     },
     {

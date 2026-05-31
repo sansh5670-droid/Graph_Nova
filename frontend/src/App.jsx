@@ -13,7 +13,6 @@ import Debrief from './components/Debrief.jsx'
 import LandingPage from './components/LandingPage.jsx'
 import SetupWizard from './components/SetupWizard.jsx'
 import CalendarPage from './components/CalendarPage.jsx'
-import Journal from './components/Journal.jsx'
 import Checklist from './components/Checklist.jsx'
 import StrategiesPage from './components/StrategiesPage.jsx'
 import ReferralPage from './components/ReferralPage.jsx'
@@ -27,7 +26,7 @@ const PAGE_TITLES = {
   '/log': 'Log Trade', '/analytics': 'Analytics',
   '/morning-brief': 'Morning Brief', '/debrief': 'Debrief',
   '/setup': 'Setup', '/calendar': 'Calendar',
-  '/journal': 'Journal', '/checklist': 'Checklist',
+  '/checklist': 'Checklist',
   '/strategies': 'Strategies', '/referral': 'Referral',
   '/portfolios': 'Portfolios', '/settings': 'Settings',
 }
@@ -141,7 +140,6 @@ function ProtectedLayout() {
                       <Route path="/debrief"       element={<PageLayout><Debrief /></PageLayout>} />
                       <Route path="/setup"         element={<PageLayout><SetupWizard /></PageLayout>} />
                       <Route path="/calendar"      element={<><MobileTopbar /><CalendarPage /></>} />
-                      <Route path="/journal"       element={<><MobileTopbar /><Journal /></>} />
                       <Route path="/checklist"     element={<><MobileTopbar /><Checklist /></>} />
                       <Route path="/strategies"    element={<><MobileTopbar /><StrategiesPage /></>} />
                       <Route path="/referral"      element={<><MobileTopbar /><ReferralPage /></>} />
