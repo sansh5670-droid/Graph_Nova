@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { JournalProvider, useJournal } from './context/JournalContext.jsx'
 import { SidebarProvider, useSidebar } from './context/SidebarContext.jsx'
@@ -78,10 +78,25 @@ function PricingRoute() {
 
 /* ── Blocks non-pro users; redirects to standalone /pricing ── */
 function PlanGate({ children }) {
-  const user = JSON.parse(localStorage.getItem('user') || '{}')
-  if (user.plan !== 'pro') {
-    return <Navigate to="/pricing" replace />
-  }
+  const [plan,    setPlan]    = useState(() => JSON.parse(localStorage.getItem('user') || '{}').plan)
+  const [checked, setChecked] = useState(false)
+
+  useEffect(() => {
+    // Re-verify plan from server on every mount — prevents localStorage tampering
+    import('./api.js').then(m => m.default.get('/payment/status')).then(r => {
+      const serverPlan = r.data.plan
+      const stored = JSON.parse(localStorage.getItem('user') || '{}')
+      localStorage.setItem('user', JSON.stringify({ ...stored, plan: serverPlan }))
+      setPlan(serverPlan)
+    }).catch(() => {
+      // Network error — fall back to cached value
+    }).finally(() => setChecked(true))
+  }, [])
+
+  if (!checked && plan === 'pro') return children   // optimistic: looks pro, don't flash
+  if (!checked) return null                          // no cached plan → wait for server
+
+  if (plan !== 'pro') return <Navigate to="/pricing" replace />
   return children
 }
 

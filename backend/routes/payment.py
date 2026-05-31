@@ -22,17 +22,18 @@ PRICE_DISCOUNTED = 29900   # ₹299 (with valid referral code)
 # ── helpers ────────────────────────────────────────────────────
 def _razorpay_client():
     if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET:
-        raise HTTPException(503, detail="Payment gateway not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to your .env file.")
+        raise HTTPException(503, detail="Payment gateway not configured.")
     return razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
 
-def _is_valid_referral(code: str, db: Session) -> bool:
+def _referrer(code: str, db: Session):
+    """Return the User who owns this referral code, or None."""
     if not code:
-        return False
-    return db.query(User).filter(User.referral_code == code.upper()).first() is not None
+        return None
+    return db.query(User).filter(User.referral_code == code.strip().upper()).first()
 
 
-# ── request / response schemas ─────────────────────────────────
+# ── schemas ─────────────────────────────────────────────────────
 class CreateOrderRequest(BaseModel):
     referral_code: str = ""
 
@@ -41,6 +42,7 @@ class VerifyRequest(BaseModel):
     razorpay_order_id:   str
     razorpay_payment_id: str
     razorpay_signature:  str
+    referral_code:       str = ""   # pass this back so we can credit the referrer
 
 
 # ── routes ─────────────────────────────────────────────────────
@@ -50,11 +52,14 @@ def create_order(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """
-    Step 1: Frontend calls this to get a Razorpay order_id before opening the checkout popup.
-    """
+    """Step 1 — create a Razorpay order; frontend opens the checkout popup."""
+    # Already pro — no need to pay again
+    if current_user.plan == "pro":
+        raise HTTPException(400, detail="Account is already Pro.")
+
     client = _razorpay_client()
-    amount = PRICE_DISCOUNTED if _is_valid_referral(body.referral_code, db) else PRICE_FULL
+    referrer = _referrer(body.referral_code, db)
+    amount   = PRICE_DISCOUNTED if referrer else PRICE_FULL
 
     order = client.order.create({
         "amount":   amount,
@@ -69,7 +74,7 @@ def create_order(
         "order_id": order["id"],
         "amount":   order["amount"],
         "currency": order["currency"],
-        "key_id":   RAZORPAY_KEY_ID,   # safe to send to frontend; never send the secret
+        "key_id":   RAZORPAY_KEY_ID,
     }
 
 
@@ -80,13 +85,13 @@ def verify_payment(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Step 2: After Razorpay calls the frontend handler, frontend sends the three IDs here.
-    We verify the HMAC signature before upgrading the user.
+    Step 2 — verify Razorpay HMAC signature, then upgrade to Pro.
+    Also links referred_by_id so the referrer gets credit.
     """
     if not RAZORPAY_KEY_SECRET:
         raise HTTPException(503, detail="Payment gateway not configured.")
 
-    # Razorpay signature = HMAC-SHA256(order_id + "|" + payment_id, key_secret)
+    # Verify signature — this is the cryptographic proof of a real payment
     expected = hmac.new(
         RAZORPAY_KEY_SECRET.encode("utf-8"),
         f"{body.razorpay_order_id}|{body.razorpay_payment_id}".encode("utf-8"),
@@ -94,27 +99,20 @@ def verify_payment(
     ).hexdigest()
 
     if not hmac.compare_digest(expected, body.razorpay_signature):
-        raise HTTPException(400, detail="Payment verification failed — signature mismatch.")
+        raise HTTPException(400, detail="Payment verification failed — invalid signature.")
 
+    # Upgrade to Pro
     current_user.plan = "pro"
+
+    # Credit the referrer (only if not already linked)
+    if body.referral_code and current_user.referred_by_id is None:
+        referrer = _referrer(body.referral_code, db)
+        if referrer and referrer.id != current_user.id:
+            current_user.referred_by_id = referrer.id
+
     db.commit()
     db.refresh(current_user)
     return {"plan": current_user.plan}
-
-
-@router.post("/activate")
-def activate_plan(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    DEV ONLY — activates pro without payment.
-    Remove this route (or gate it behind an admin check) before going live.
-    """
-    current_user.plan = "pro"
-    db.commit()
-    db.refresh(current_user)
-    return {"plan": current_user.plan, "message": "Plan activated (dev mode)"}
 
 
 @router.get("/status")

@@ -265,6 +265,7 @@ export default function PricingPage() {
                       razorpay_order_id:   response.razorpay_order_id,
                       razorpay_payment_id: response.razorpay_payment_id,
                       razorpay_signature:  response.razorpay_signature,
+                      referral_code:       codeState === 'valid' ? code : '',
                     })
                     // Update cached user plan so PlanGate unlocks immediately
                     localStorage.setItem('user', JSON.stringify({ ...storedUser, plan: 'pro' }))
