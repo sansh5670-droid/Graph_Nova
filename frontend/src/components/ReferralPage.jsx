@@ -308,7 +308,7 @@ export default function ReferralPage() {
           </div>
           {codeErr && <div className="rp-err">{codeErr}</div>}
           <div className="rp-hint">3–20 characters · letters, numbers & underscores only
-            {code && ' · Changing your code will break links you've already shared.'}
+            {code && " · Changing your code will break links you've already shared."}
           </div>
         </div>
       </div>
