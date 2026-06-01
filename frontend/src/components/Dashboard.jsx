@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo, useTransition } from 'react'
 import Plot from 'react-plotly.js'
 import api from '../api.js'
 import { useJournal } from '../context/JournalContext.jsx'
@@ -1748,6 +1748,7 @@ export default function Dashboard() {
   const [showModal,   setShowModal]   = useState(false)
   const [showImport,  setShowImport]  = useState(false)
   const [showBrokers, setShowBrokers] = useState(false)
+  const [, startTransition] = useTransition()
 
   // Cursor spotlight: track mouse over .ds-spotlight elements
   useEffect(() => {
@@ -1843,7 +1844,7 @@ export default function Dashboard() {
 
       <main className="ds-main">
         {stats?.total_trades === 0 ? (
-          <WelcomeState onFirstTrade={() => setShowModal(true)} />
+          <WelcomeState onFirstTrade={() => startTransition(() => setShowModal(true))} />
         ) : (
           <>
             {stats?.total_trades === 1 && <BrokerNudge onConnect={() => setShowBrokers(true)} />}
@@ -1859,7 +1860,7 @@ export default function Dashboard() {
       {/* Floating action button — enters from center on load */}
       <button
         className="ds-fab"
-        onClick={() => setShowModal(true)}
+        onClick={() => startTransition(() => setShowModal(true))}
       >
         <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
           <path d="M8 3v10M3 8h10" />
