@@ -206,7 +206,7 @@ function RoutineCard({ catId, items, checked, onToggle, onAdd, onDelete }) {
   const total        = displayItems.length
   const pct          = total ? Math.round((done / total) * 100) : 0
   const [status, statusLabel] = statusOf(catId, done, total)
-  const locked  = status === 'template'   // only template items are non-interactive
+  const locked  = false   // all items are always checkable
   const RIcon   = ROUTINE_ICONS[catId] || SunIcon
 
   // Auto-open the card that is active right now; everything else collapsed
@@ -388,19 +388,25 @@ export default function Checklist() {
   const loadItems = () => api.get('/checklist').then(r => setItems(r.data))
 
   useEffect(() => {
-    Promise.all([
-      api.get('/checklist').then(r => {
-        const cl = r.data ?? []
+    async function init() {
+      // Fetch checklist and trades in parallel
+      const [clRes] = await Promise.all([
+        api.get('/checklist').catch(() => ({ data: [] })),
+        api.get('/trades?per_page=10000').then(r => {
+          const raw = r.data
+          setTrades(Array.isArray(raw) ? raw : (raw?.items ?? []))
+        }).catch(() => {}),
+      ])
+      const cl = clRes.data ?? []
+      if (cl.length === 0) {
+        // Seed immediately, then set items — stays in loading until done
+        await seedDefaults()
+      } else {
         setItems(cl)
-        // Auto-seed on first visit — no button required
-        if (cl.length === 0) seedDefaults()
-        return cl
-      }),
-      api.get('/trades?per_page=10000').then(r => {
-        const raw = r.data
-        setTrades(Array.isArray(raw) ? raw : (raw?.items ?? []))
-      }).catch(() => {}),
-    ]).finally(() => setLoading(false))
+        setLoading(false)
+      }
+    }
+    init()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onToggle = id => setChecked(prev => ({ ...prev, [id]: !prev[id] }))
@@ -452,6 +458,7 @@ export default function Checklist() {
     }
     await loadItems()
     setSeeded(true)
+    setLoading(false)
   }
 
   if (loading) return <div className="loading">Loading checklists…</div>
