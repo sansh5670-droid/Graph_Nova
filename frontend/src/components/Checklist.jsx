@@ -389,13 +389,19 @@ export default function Checklist() {
 
   useEffect(() => {
     Promise.all([
-      loadItems(),
+      api.get('/checklist').then(r => {
+        const cl = r.data ?? []
+        setItems(cl)
+        // Auto-seed on first visit — no button required
+        if (cl.length === 0) seedDefaults()
+        return cl
+      }),
       api.get('/trades?per_page=10000').then(r => {
         const raw = r.data
         setTrades(Array.isArray(raw) ? raw : (raw?.items ?? []))
       }).catch(() => {}),
     ]).finally(() => setLoading(false))
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onToggle = id => setChecked(prev => ({ ...prev, [id]: !prev[id] }))
 
@@ -418,27 +424,25 @@ export default function Checklist() {
 
     const defaults = {
       pre: [
-        ['Skim overnight news & sectoral movers',  '5 min · Money Control · Bloomberg'],
-        ['Confirm pre-open gap vs IV range',        'GIFT NIFTY + India VIX < 16'],
-        ['Mark today\'s levels on charts',          '1H / 15m / 5m — paint and lock'],
-        ['Re-read yesterday\'s debrief',            'What did I get wrong?'],
-        ['Sleep, hydration, screen-distance OK',    'Body before book'],
-        ['Lock the plan in Morning Brief',          'Risk · setups · bias'],
+        ['Check if there\'s any big news today',      'Budget, earnings, RBI — anything that could cause big swings?'],
+        ['Decide what you\'ll trade today',            'Write it down. If you don\'t have a clear plan, don\'t trade.'],
+        ['Set your loss limit for today',             'How much are you okay losing? Stop trading if you hit it.'],
+        ['Check how you\'re feeling',                 'Tired, stressed, or upset? It\'s okay to sit out today.'],
+        ['Review what happened in your last trade',   'What worked? What didn\'t? One honest line is enough.'],
       ],
       during: [
-        ['Walk away from the desk',                 'Two minutes minimum'],
-        ['Five-minute box breathing',               '4 in · 4 hold · 4 out · 4 hold'],
-        ["Re-read today's mantra",                  'It was written for this exact moment'],
-        ['Confirm remaining risk budget',           'Still ₹5,500 left of ₹8k cap'],
-        ['Decide: continue, paper-trade, or stop',  'Write the decision down'],
+        ['Step away from the screen for 2 minutes',   'Helps reset your thinking, especially after a loss.'],
+        ['Ask: am I trading to make money or recover a loss?', 'If it\'s to recover — close everything and come back tomorrow.'],
+        ['Check how much you can still afford to lose', 'If you\'re near your limit, reduce your trade size or stop.'],
+        ['Is your trade still making sense?',          'If the reason you entered no longer applies, it\'s okay to exit early.'],
       ],
       post: [
-        ['All trades logged in journal',            'Auto-imported from broker · check counts'],
-        ['Tag emotions on every trade',             'Calm · Patient · FOMO · Hesitant'],
-        ['Rate rule adherence per trade',           'Out of 5 — be honest'],
-        ['Pick best & worst trade',                 'Note the why'],
-        ["Write tomorrow's bias-in-one-line",       'Future-you will thank present-you'],
-        ['Close the laptop. Walk outside.',         'Body before book'],
+        ['Did you follow your plan today?',            'Be honest — yes, no, or partially. No judgment.'],
+        ['Save all your trades from today',            'Log them in Graph Nova so you can spot patterns over time.'],
+        ['Write one thing you did well',              'Even a small win counts — like waiting patiently for an entry.'],
+        ['Write one thing to do better tomorrow',     'One thing only. Keeps it simple and actionable.'],
+        ['How did you feel while trading today?',     'Calm? Anxious? Greedy? Noticing this is how you improve.'],
+        ['Close everything and rest',                 'Your edge comes from showing up tomorrow fresh, not overtading today.'],
       ],
     }
     for (const [cat, rows] of Object.entries(defaults)) {
@@ -481,13 +485,7 @@ export default function Checklist() {
               style={{ background: 'none', border: '1px solid var(--ds-border)', borderRadius: 6, padding: '7px 14px', fontSize: 12, color: 'var(--ds-text-sec)', cursor: 'pointer', transition: 'background 0.1s' }}
               onMouseEnter={e => e.currentTarget.style.background = 'var(--ds-surface-2)'}
               onMouseLeave={e => e.currentTarget.style.background = 'none'}
-            >Reset session</button>
-          )}
-          {!hasItems && !seeded && (
-            <button
-              onClick={seedDefaults}
-              style={{ background: 'var(--ds-green)', color: '#fff', border: 'none', borderRadius: 6, padding: '7px 16px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
-            >Load defaults</button>
+            >Reset for today</button>
           )}
         </div>
       </div>
