@@ -672,15 +672,46 @@ export default function Analytics() {
   if (loading) return <div className="loading">Loading analytics…</div>
 
   if (!allTrades.length) return (
-    <div>
+    <div style={{ paddingBottom: 48 }}>
       <div style={{ marginBottom: 28, fontSize: 20, fontWeight: 700, color: 'var(--ds-text)', letterSpacing: '-0.3px' }}>
         Analytics
         {activeJournal && <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--ds-text-sec)', marginLeft: 10 }}>{activeJournal.name}</span>}
       </div>
-      <div style={{ textAlign: 'center', padding: '64px 24px', color: 'var(--ds-text-sec)' }}>
-        <div style={{ fontSize: 32, marginBottom: 12 }}>📊</div>
-        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ds-text)', marginBottom: 6 }}>No data yet</div>
-        <div style={{ fontSize: 13 }}>Log some trades to see your analytics</div>
+
+      {/* Empty state — on-brand */}
+      <div style={{ maxWidth: 600, margin: '0 auto', padding: '48px 24px', textAlign: 'center' }}>
+        {/* Mini sparkline graphic */}
+        <svg width="120" height="48" viewBox="0 0 120 48" fill="none" style={{ marginBottom: 24, opacity: 0.25 }}>
+          <polyline points="0,40 20,30 40,34 60,18 80,22 100,10 120,14"
+            stroke="var(--ds-green)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" fill="none"/>
+          <polyline points="0,40 20,30 40,34 60,18 80,22 100,10 120,14 120,48 0,48"
+            fill="var(--ds-green)" opacity="0.15"/>
+          <circle cx="100" cy="10" r="3.5" fill="var(--ds-green)" opacity="0.6"/>
+        </svg>
+
+        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--ds-text)', letterSpacing: '-.02em', marginBottom: 10 }}>
+          Your patterns will show up here.
+        </div>
+        <div style={{ fontSize: 14, color: 'var(--ds-text-sec)', lineHeight: 1.65, maxWidth: 380, margin: '0 auto 32px' }}>
+          Once you add trades, this page will show your win rate by setup, best and worst days, emotion patterns, and more.
+        </div>
+
+        {/* Sample stat cards — faded preview */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, opacity: 0.35, pointerEvents: 'none' }}>
+          {[
+            { l: 'Win rate',      v: '68%',    c: 'var(--ds-green)' },
+            { l: 'Best setup',    v: 'VWAP',   c: 'var(--ds-text)' },
+            { l: 'Profit factor', v: '2.4×',   c: 'var(--ds-green)' },
+            { l: 'Avg R:R',       v: '+2.1R',  c: 'var(--ds-green)' },
+            { l: 'Worst day',     v: 'Friday', c: 'var(--ds-red,#e05454)' },
+            { l: 'Max drawdown',  v: '−₹4.2k', c: 'var(--ds-red,#e05454)' },
+          ].map(s => (
+            <div key={s.l} style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 10, padding: '14px 16px', textAlign: 'left' }}>
+              <div style={{ fontSize: 10, fontFamily: 'var(--ds-mono)', color: 'var(--ds-text-muted)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 6 }}>{s.l}</div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: s.c, letterSpacing: '-.01em' }}>{s.v}</div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )
