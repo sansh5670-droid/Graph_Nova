@@ -1826,13 +1826,14 @@ export default function Dashboard() {
           activeJournal={activeJournal}
         />
       )}
-      {showModal && (
+      {/* Pre-rendered hidden — eliminates first-open lag */}
+      <div style={{ display: showModal ? undefined : 'none' }}>
         <QuickLogModal
           onClose={() => setShowModal(false)}
           onTradeLogged={() => { setShowModal(false); fetchData() }}
           activeJournal={activeJournal}
         />
-      )}
+      </div>
 
       <Topbar
         activeJournal={activeJournal}
