@@ -49,7 +49,7 @@ function WelcomeStep({ username, onNext }) {
         Welcome to GraphNova{username ? `, ${username}` : ''}!
       </div>
       <div style={{ fontSize: 14, color: 'var(--ds-text-sec)', lineHeight: 1.6, maxWidth: 360, margin: '0 auto 28px' }}>
-        The AI-powered trading journal built for the Indian markets.
+        Graph Nova helps you trade better. Built for Indian markets.
         Let's set up your workspace in under 2 minutes.
       </div>
 

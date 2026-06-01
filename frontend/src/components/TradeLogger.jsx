@@ -1258,13 +1258,13 @@ function Step3({ t, set }) {
         </div>
       </LtField>
 
-      <LtField label="What went well?" hint="optional" full>
+      <LtField label="Your note on this trade" hint="optional" full>
         <textarea
           className="lt-ta"
-          rows="2"
+          rows="3"
           value={t.wellNote}
           onChange={e => set({ wellNote: e.target.value })}
-          placeholder="e.g. waited 12 minutes for the retest before entering"
+          placeholder="Why did you take this trade? Did you follow your plan?"
         />
       </LtField>
 
@@ -1274,7 +1274,7 @@ function Step3({ t, set }) {
           rows="2"
           value={t.diffNote}
           onChange={e => set({ diffNote: e.target.value })}
-          placeholder="e.g. trailed too tight, exited before the move completed"
+          placeholder="e.g. exited too early, should have waited for the target"
         />
       </LtField>
     </div>

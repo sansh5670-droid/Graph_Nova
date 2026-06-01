@@ -1656,6 +1656,106 @@ function Topbar({ activeJournal, onImport, onBrokers }) {
 }
 
 /* ── Main Dashboard ──────────────────────────────────────────── */
+/* ── Welcome / empty state ──────────────────────────────────── */
+function WelcomeState({ onConnect, onImport, onLog }) {
+  const BROKERS = [
+    { name: 'Delta Exchange', tag: 'Live sync',  color: '#1D9E75' },
+    { name: 'Upstox',         tag: 'Live sync',  color: '#7C3AED' },
+    { name: 'Dhan',           tag: 'Live sync',  color: '#2563EB' },
+    { name: 'Angel One',      tag: 'Live sync',  color: '#DC2626' },
+    { name: 'Zerodha',        tag: 'CSV import', color: '#387ED1' },
+  ]
+  const SAMPLE = [
+    { label: 'Win rate',     value: '68%',       color: 'var(--ds-green)' },
+    { label: 'Avg R:R',      value: '+2.3R',     color: 'var(--ds-green)' },
+    { label: 'Best setup',   value: 'VWAP',      color: 'var(--ds-text)' },
+    { label: 'Worst day',    value: 'Friday',    color: 'var(--ds-red,#e05454)' },
+  ]
+  return (
+    <div style={{ padding: '40px 28px', maxWidth: 780, margin: '0 auto' }}>
+      {/* Welcome header */}
+      <div style={{ textAlign: 'center', marginBottom: 48 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ds-green)', textTransform: 'uppercase', letterSpacing: '.12em', fontFamily: 'var(--ds-mono)', marginBottom: 14 }}>
+          Welcome to Graph Nova
+        </div>
+        <h2 style={{ margin: '0 0 12px', fontSize: 30, fontWeight: 800, letterSpacing: '-.025em', color: 'var(--ds-text)', lineHeight: 1.1 }}>
+          Your edge is waiting.
+        </h2>
+        <p style={{ margin: '0 auto', maxWidth: 480, fontSize: 15, color: 'var(--ds-text-sec)', lineHeight: 1.65 }}>
+          Connect your broker or import your trades. Graph Nova will show you what's really going on — your best setups, worst habits, and exactly where the money went.
+        </p>
+      </div>
+
+      {/* Primary actions */}
+      <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 48 }}>
+        <button onClick={onConnect} style={{
+          display: 'flex', alignItems: 'center', gap: 8,
+          padding: '12px 22px', background: 'var(--ds-green)', color: '#fff',
+          border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer',
+          boxShadow: '0 4px 18px rgba(29,158,117,0.35)',
+        }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Connect your broker
+        </button>
+        <button onClick={onImport} style={{
+          display: 'flex', alignItems: 'center', gap: 8,
+          padding: '12px 22px', background: 'var(--ds-surface)', color: 'var(--ds-text)',
+          border: '1px solid var(--ds-border)', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer',
+        }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Import CSV
+        </button>
+        <button onClick={onLog} style={{
+          display: 'flex', alignItems: 'center', gap: 8,
+          padding: '12px 22px', background: 'var(--ds-surface)', color: 'var(--ds-text-sec)',
+          border: '1px solid var(--ds-border)', borderRadius: 10, fontSize: 14, fontWeight: 500, cursor: 'pointer',
+        }}>
+          + Log a trade manually
+        </button>
+      </div>
+
+      {/* Broker list */}
+      <div style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 12, padding: '20px 22px', marginBottom: 32 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: 'var(--ds-mono)', marginBottom: 14 }}>
+          Supported brokers
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {BROKERS.map(b => (
+            <div key={b.name} style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              background: 'var(--ds-surface-2)', border: '1px solid var(--ds-border)',
+              borderRadius: 8, padding: '8px 13px',
+            }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: b.color, flexShrink: 0 }} />
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ds-text)' }}>{b.name}</span>
+              <span style={{ fontSize: 10.5, fontFamily: 'var(--ds-mono)', color: 'var(--ds-text-muted)',
+                background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 4, padding: '1px 6px' }}>
+                {b.tag}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Sample insights preview */}
+      <div style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 12, padding: '20px 22px', opacity: 0.65 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: 'var(--ds-mono)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" strokeWidth="1.5"/><path d="M6 4v2.5L7.5 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+          What you'll see once trades are imported
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
+          {SAMPLE.map(s => (
+            <div key={s.label} style={{ background: 'var(--ds-surface-2)', border: '1px solid var(--ds-border)', borderRadius: 8, padding: '12px 14px' }}>
+              <div style={{ fontSize: 10, fontFamily: 'var(--ds-mono)', color: 'var(--ds-text-muted)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 6 }}>{s.label}</div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: s.color, letterSpacing: '-.01em' }}>{s.value}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Dashboard() {
   const { activeJournal, loadingJournals } = useJournal()
   const { quotes } = useMarketData(30000)
@@ -1763,11 +1863,17 @@ export default function Dashboard() {
       <TickerStrip quotes={quotes} />
 
       <main className="ds-main">
-        <StatsGrid stats={stats} />
-        <EquityCurve equity={equity} theme={theme} />
-        <TradeCalendar equity={equity} />
-        <InstrumentTable instruments={instruments} />
-        <RecentTradesTable trades={trades} onDelete={handleDelete} />
+        {stats?.total_trades === 0 ? (
+          <WelcomeState onConnect={() => setShowBrokers(true)} onImport={() => setShowImport(true)} onLog={() => setShowModal(true)} />
+        ) : (
+          <>
+            <StatsGrid stats={stats} />
+            <EquityCurve equity={equity} theme={theme} />
+            <TradeCalendar equity={equity} />
+            <InstrumentTable instruments={instruments} />
+            <RecentTradesTable trades={trades} onDelete={handleDelete} />
+          </>
+        )}
       </main>
 
       {/* Floating action button — enters from center on load */}

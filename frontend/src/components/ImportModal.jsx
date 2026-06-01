@@ -339,7 +339,7 @@ function StepPreview({ broker, parsed, activeJournal, onBack, onImported }) {
             {success} {success === 1 ? 'trade' : 'trades'} imported
           </div>
           <div style={{ fontSize: 13, color: 'var(--ds-text-muted)' }}>
-            Your trades have been added to your journal.
+            Your trades have been added to your account.
           </div>
         </div>
         <button

@@ -580,7 +580,7 @@ function JournalCard() {
       <div className="db-card-h">
         <div>
           <div className="db-card-eyebrow">04 / Reflect</div>
-          <div className="db-card-title">Journal it before you close the laptop</div>
+          <div className="db-card-title">Write it down before you close the laptop</div>
           <div className="db-card-sub">Pick a prompt or write freely.</div>
         </div>
       </div>
@@ -597,7 +597,7 @@ function JournalCard() {
           className="db-field"
           value={text}
           onChange={e => setText(e.target.value)}
-          placeholder={`In response to: "${PROMPTS[picked]}"`}
+          placeholder={picked >= 0 ? `In response to: "${PROMPTS[picked]}"` : "How did today go? Did you stick to your rules?"}
         />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
           <span style={{ fontFamily: 'var(--ds-mono)', fontSize: 11, color: 'var(--ds-text-sec)' }}>

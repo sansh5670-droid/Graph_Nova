@@ -774,7 +774,7 @@ export default function Analytics() {
                 sub="Net profit · selected period"
                 insight={showInsights && topSetup && bottomSetup && topSetup !== bottomSetup ? (
                   `<strong>${topSetup.label}</strong> leads at <strong>${signedINR(Math.round(topSetup.pnl))}</strong> across ${topSetup.n} trades. ` +
-                  `<span class="bad"><strong>${bottomSetup.label}</strong> is a net drag at ${signedINR(Math.round(bottomSetup.pnl))}</span> — journal what's different.`
+                  `<span class="bad"><strong>${bottomSetup.label}</strong> is a net drag at ${signedINR(Math.round(bottomSetup.pnl))}</span> — note what's different.`
                 ) : null}
               >
                 <BarRows rows={setups.map(s => ({
@@ -852,7 +852,7 @@ export default function Analytics() {
                 `Breaking rules averages <span class="bad"><strong>${signedINR(Math.round(avgPnlBad))}</strong></span>. ` +
                 `The system works when you actually run it.`
               ) : (
-                `Log whether you followed your rules when journaling to see this analysis fill in.`
+                `Log whether you followed your rules when tracking trades to see this analysis fill in.`
               )
             ) : null}
           >

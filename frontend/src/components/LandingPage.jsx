@@ -210,15 +210,15 @@ export default function LandingPage() {
               AI Debrief now reads your charts
             </span>
             <h1 className="headline">
-              Every trade,<br />
-              a lesson you can <em>actually</em> use.
+              Your trades already know<br />
+              why you're losing.<br />
+              <em>Do you?</em>
             </h1>
             <p className="sub">
-              GraphNova is the AI-powered trading journal built for the Indian markets.
-              Log trades by chat, plan your morning, debrief your day — and watch your edge compound.
+              Connect your broker. Trade normally. Graph Nova shows you what's really going on.
             </p>
             <div className="hero-cta">
-              <button className="lbtn lbtn-primary lbtn-lg" onClick={goSignup}>Start your journal — free</button>
+              <button className="lbtn lbtn-primary lbtn-lg" onClick={goSignup}>Get started — free</button>
               <a href="#features" className="lbtn lbtn-ghost lbtn-lg">See it in action</a>
               <span className="meta">no card · 5 min setup</span>
             </div>
@@ -265,9 +265,9 @@ export default function LandingPage() {
       {/* ── Broker strip ── */}
       <div className="strip">
         <div className="strip-inner">
-          <span className="strip-label">Imports from</span>
+          <span className="strip-label">Works with all major Indian brokers</span>
           <div className="strip-brokers">
-            {['Zerodha','Upstox','Groww','Angel One','Dhan','5paisa','Fyers'].map(b => <span key={b}>{b}</span>)}
+            {['Delta Exchange','Upstox','Dhan','Angel One','Zerodha (CSV)'].map(b => <span key={b}>{b}</span>)}
           </div>
         </div>
       </div>
@@ -400,11 +400,11 @@ export default function LandingPage() {
             {[
               { n:'01', time:'09:08 IST', title:'Pre-market brief', desc:"Sketch the day. Levels, setups, max loss. The AI flags the bias you didn't notice you had.",
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><circle cx="12" cy="12" r="4"/></svg> },
-              { n:'02', time:'market hours', title:'Log on the fly', desc:'Closed a trade? Type one line in the chat. Nine questions later, it\'s in your journal — structured.',
+              { n:'02', time:'market hours', title:'Track on the fly', desc:'Closed a trade? Type one line in the chat. Graph Nova saves it, tags it, and connects it to your plan.',
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> },
               { n:'03', time:'15:45 IST', title:'Debrief', desc:'The AI reads every trade against your morning plan and tells you, gently, where you broke rules.',
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg> },
-              { n:'04', time:'weekly', title:'Pattern analysis', desc:'Find the setups that pay you and the emotions that cost you. Decide what stays. Compound.',
+              { n:'04', time:'weekly', title:'Understand your trades', desc:'Find the setups that work for you and the habits that cost you. Keep what works. Drop what doesn\'t.',
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> },
             ].map(s => (
               <div key={s.n} className="workflow-step">
@@ -492,9 +492,9 @@ export default function LandingPage() {
         </svg>
         <div className="cta-inner">
           <h2>Your edge doesn't<br/>come from charts.</h2>
-          <p>It comes from the brutal honesty of a well-kept journal. Start one in five minutes — free, forever, for your first 50 trades.</p>
+          <p>It comes from understanding what you actually do — not what you think you do. Takes five minutes to set up, free for your first 50 trades.</p>
           <div className="actions">
-            <button className="lbtn lbtn-primary lbtn-lg" onClick={goSignup}>Create my journal →</button>
+            <button className="lbtn lbtn-primary lbtn-lg" onClick={goSignup}>Get started →</button>
             <a href="#features" className="lbtn lbtn-ghost lbtn-lg">Take the tour</a>
           </div>
         </div>
@@ -508,7 +508,7 @@ export default function LandingPage() {
               <span className="brand-mark"><LogoMark size={32} /></span>
               <span className="brand-name">Graph<span className="nova">Nova</span></span>
             </a>
-            <p className="brand-blurb">The AI-powered trading journal for Indian markets. Built by traders, in Bengaluru.</p>
+            <p className="brand-blurb">Graph Nova helps you trade better. Built for Indian markets, in Bengaluru.</p>
           </div>
           <div className="col">
             <h5>Product</h5>
@@ -534,7 +534,7 @@ export default function LandingPage() {
         </div>
         <div className="foot-bottom">
           <span>© 2026 GraphNova Technologies Pvt. Ltd.</span>
-          <span className="disclaim">For educational and journaling purposes. Past performance does not indicate future results.</span>
+          <span className="disclaim">For educational purposes only. Past performance does not indicate future results.</span>
         </div>
       </footer>
     </div>

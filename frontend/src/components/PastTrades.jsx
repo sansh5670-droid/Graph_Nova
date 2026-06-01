@@ -1420,6 +1420,33 @@ export default function PastTrades() {
       {/* CARDS VIEW */}
       {view === 'cards' && (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+
+          {/* Summary strip */}
+          {deckTrades.length > 0 && (() => {
+            const wins   = deckTrades.filter(t => (t.pnl ?? 0) >= 0).length
+            const total  = deckTrades.length
+            const netPnl = deckTrades.reduce((s, t) => s + (t.pnl ?? 0), 0)
+            const wr     = total ? Math.round(wins / total * 100) : 0
+            const fmtPnl = (n) => { const s = n >= 0 ? '+₹' : '−₹'; const a = Math.abs(n); return s + (a >= 1000 ? (a/1000).toFixed(1)+'k' : a.toFixed(0)) }
+            return (
+              <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--ds-border)', background: 'var(--ds-surface)' }}>
+                {[
+                  { l: 'Trades',   v: total,          c: 'var(--ds-text)' },
+                  { l: 'Win Rate', v: wr + '%',        c: wr >= 50 ? 'var(--ds-green)' : 'var(--ds-red,#e05454)' },
+                  { l: 'Net P&L',  v: fmtPnl(netPnl), c: netPnl >= 0 ? 'var(--ds-green)' : 'var(--ds-red,#e05454)' },
+                ].map((s, i) => (
+                  <div key={s.l} style={{
+                    flex: 1, padding: '10px 16px', display: 'flex', flexDirection: 'column', gap: 2,
+                    borderRight: i < 2 ? '1px solid var(--ds-border)' : 'none',
+                  }}>
+                    <span style={{ fontSize: 9.5, fontFamily: 'var(--ds-mono)', fontWeight: 600, color: 'var(--ds-text-muted)', textTransform: 'uppercase', letterSpacing: '.08em' }}>{s.l}</span>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: s.c, fontVariantNumeric: 'tabular-nums' }}>{s.v}</span>
+                  </div>
+                ))}
+              </div>
+            )
+          })()}
+
           {/* Deck filter strip */}
           <div className="pt-deck-strip" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '14px 28px', borderBottom: '1px solid var(--ds-border)', background: 'var(--ds-bg)' }}>
             <div className="gn-seg">
@@ -1440,8 +1467,8 @@ export default function PastTrades() {
               </button>
             ))}
             <div style={{ flex: 1 }} />
-            <span style={{ fontSize: 11.5, color: 'var(--ds-text-sec)', fontFamily: 'monospace' }}>
-              <span style={{ color: 'var(--ds-text)', fontWeight: 600 }}>{deckTrades.length}</span> / {trades.length} trades
+            <span style={{ fontSize: 11.5, color: 'var(--ds-text-sec)', fontFamily: 'var(--ds-mono)', whiteSpace: 'nowrap' }}>
+              Trade <span style={{ color: 'var(--ds-text)', fontWeight: 600 }}>{deckTrades.length > 0 ? safeDeckIndex + 1 : 0}</span> of {deckTrades.length}
             </span>
             <span className="pt-swipe-hint" style={{ display: 'none', fontSize: 11, color: 'var(--ds-text-muted)' }}>swipe ← →</span>
           </div>

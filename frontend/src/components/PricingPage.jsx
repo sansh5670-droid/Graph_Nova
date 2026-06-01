@@ -20,7 +20,7 @@ const FEATURES = [
   { icon: '🌅', label: 'Unlimited morning briefs' },
   { icon: '📈', label: 'Advanced analytics & drawdown' },
   { icon: '🎯', label: 'Strategy performance tracking' },
-  { icon: '📅', label: 'Calendar & journal view' },
+  { icon: '📅', label: 'Calendar view' },
   { icon: '📥', label: 'CSV & broker import' },
   { icon: '✅', label: 'Pre/during/post trade checklist' },
 ]
@@ -144,7 +144,7 @@ export default function PricingPage() {
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
               <polyline points="2 6 5 9 10 3" stroke="#1D9E75" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ds-green)' }}>Code applied — saving ₹{saving}/mo</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ds-green)' }}>₹100 discount applied</span>
           </div>
         )}
 
@@ -161,7 +161,7 @@ export default function PricingPage() {
           ))}
         </div>
 
-        {/* Referral code field */}
+        {/* Discount code field */}
         <div style={{ marginBottom: 18 }}>
           <button
             onClick={() => setShowCode(v => !v)}
@@ -177,7 +177,7 @@ export default function PricingPage() {
               style={{ transform: showCode ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}>
               <polyline points="4 2 8 6 4 10" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            Have a referral code?
+            Have a discount code?
           </button>
 
           {showCode && (
@@ -185,7 +185,7 @@ export default function PricingPage() {
               <input
                 value={code}
                 onChange={e => handleCodeChange(e.target.value.toUpperCase())}
-                placeholder="Enter code"
+                placeholder="Enter discount code"
                 maxLength={12}
                 style={{
                   width: '100%', boxSizing: 'border-box',
