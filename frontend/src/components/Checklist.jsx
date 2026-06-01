@@ -116,19 +116,19 @@ const ROUTINE_ICONS = { pre: SunIcon, pretrade: BoltIcon, during: CoffeeIcon, po
 /* ─── Static data ─── */
 const ROUTINE_META = {
   pre:      { name: 'Pre-market routine',   sub: 'Wake the brain before the bell.',              window: 'before 09:15', streak: 12, avg: 88, runsBefore: 9 * 60 + 15 },
-  pretrade: { name: 'Pre-trade checklist',  sub: 'Run this on every entry, no exceptions.',      window: 'every entry',  streak: 21, avg: 76, template: true },
+  pretrade: { name: 'Before every trade',   sub: 'Run through this before you press buy or sell.', window: 'every entry' },
   during:   { name: 'Mid-day reset',        sub: "When the chart's screaming and you're not.",   window: 'after a loss', streak: 5,  avg: 62, standby: true },
   post:     { name: 'Post-market debrief',  sub: "Don't end the day until you've read it.",      window: 'after 15:30',  streak: 9,  avg: 81, runsAfter: 15 * 60 + 30 },
 }
 
-// Template items for the pre-trade card (not stored in DB — reference only)
+// Pre-trade checklist — run before every single trade
 const PRETRADE_ITEMS = [
-  { id: 'setup',  text: 'Setup matches my honoured list',              meta: 'EMA + S/R · Breakout · Pullback today' },
-  { id: 'candle', text: 'Entry candle has closed',                     meta: 'No anticipating · 1m wicks lie' },
-  { id: 'stop',   text: 'Stop is below structure, not a round number', meta: 'Min 0.5× ATR room' },
-  { id: 'rr',     text: 'Reward:risk at least 1.5',                   meta: "Or it's a passing thought, not a trade" },
-  { id: 'size',   text: 'Position size within risk cap',               meta: 'Risk/trade ₹2,500 · 31% of daily' },
-  { id: 'cool',   text: 'Not in cooldown after a loss',                meta: '5-min minimum between trades' },
+  { id: 'reason',  text: 'I have a clear reason for this trade',        meta: '"It might go up" is not a reason.' },
+  { id: 'wait',    text: 'I waited for confirmation before entering',   meta: "Don't jump in early — let the move confirm first." },
+  { id: 'stop',    text: 'I know exactly where I\'ll exit if wrong',   meta: 'Decide your exit before you enter, not after.' },
+  { id: 'size',    text: 'I\'m not risking more than I can afford to lose', meta: 'If losing this trade will upset you, size down.' },
+  { id: 'calm',    text: 'I\'m calm — not trying to recover a loss',   meta: 'Revenge trading is the fastest way to blow up.' },
+  { id: 'plan',    text: 'This trade fits my plan for today',           meta: "If it wasn't in your morning plan, think twice." },
 ]
 
 // Hard rules — adherence shown only when real trade data exists
@@ -149,7 +149,6 @@ function statusOf(catId, done, total) {
   const mins = now.getHours() * 60 + now.getMinutes()
   const meta = ROUTINE_META[catId]
   if (!meta) return ['locked', 'Closed']
-  if (meta.template) return ['template', 'Template']
   if (meta.standby)  return ['standby',  'Stand-by']
   if (catId === 'post' && mins < (meta.runsAfter ?? Infinity)) return ['locked', 'After 15:30']
   if (done >= total && total > 0) return ['complete', 'Complete ✓']
@@ -224,7 +223,7 @@ function RoutineCard({ catId, items, checked, onToggle, onAdd, onDelete }) {
 
   const submitAdd = async () => {
     const text = input.trim()
-    if (!text || isTemplate) return
+    if (!text) return
     await onAdd(text, catId)
     setInput('')
     setAdding(false)
