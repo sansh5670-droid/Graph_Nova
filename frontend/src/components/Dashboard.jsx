@@ -1656,104 +1656,6 @@ function Topbar({ activeJournal, onImport, onBrokers }) {
 }
 
 /* ── Main Dashboard ──────────────────────────────────────────── */
-/* ── Simple first-trade form ────────────────────────────────── */
-function SimpleTradeForm({ onSaved, onClose, activeJournal }) {
-  const today = new Date().toISOString().split('T')[0]
-  const [f, setF] = useState({ instrument: '', direction: 'Long', entry: '', exit: '', date: today, note: '' })
-  const [saving, setSaving] = useState(false)
-  const [err, setErr] = useState('')
-  const set = (k, v) => setF(p => ({ ...p, [k]: v }))
-
-  const save = async () => {
-    if (!f.instrument.trim() || !f.entry || !f.exit) { setErr('Please fill in instrument, entry and exit price.'); return }
-    setSaving(true); setErr('')
-    try {
-      await api.post('/trades', {
-        instrument: f.instrument.trim().toUpperCase(),
-        direction:  f.direction,
-        entry_price: parseFloat(f.entry),
-        exit_price:  parseFloat(f.exit),
-        quantity: 1,
-        date: f.date,
-        notes: f.note || null,
-        trade_type: 'intraday',
-        ...(activeJournal ? { journal_id: activeJournal.id } : {}),
-      })
-      onSaved()
-    } catch(e) { setErr('Something went wrong. Try again.') }
-    finally { setSaving(false) }
-  }
-
-  const inp = { background: 'var(--ds-surface-2)', border: '1px solid var(--ds-border)', borderRadius: 8, padding: '10px 12px', fontSize: 14, color: 'var(--ds-text)', outline: 'none', width: '100%', fontFamily: 'inherit', boxSizing: 'border-box' }
-
-  return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
-      onClick={onClose}>
-      <div style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 14, padding: '28px 24px', width: '100%', maxWidth: 420, boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}
-        onClick={e => e.stopPropagation()}>
-        <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--ds-text)', marginBottom: 4 }}>Add your first trade</div>
-        <div style={{ fontSize: 13, color: 'var(--ds-text-sec)', marginBottom: 22 }}>Just the basics — takes 20 seconds.</div>
-
-        {/* Instrument */}
-        <div style={{ marginBottom: 14 }}>
-          <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.06em', display: 'block', marginBottom: 6 }}>What did you trade?</label>
-          <input style={inp} value={f.instrument} onChange={e => set('instrument', e.target.value)} placeholder="e.g. NIFTY, RELIANCE, BTC" autoFocus />
-        </div>
-
-        {/* Direction */}
-        <div style={{ marginBottom: 14 }}>
-          <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.06em', display: 'block', marginBottom: 6 }}>Did you buy or sell?</label>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {['Long','Short'].map(d => (
-              <button key={d} onClick={() => set('direction', d)} style={{
-                flex: 1, padding: '10px', border: `1.5px solid ${f.direction === d ? (d === 'Long' ? 'var(--ds-green)' : '#e05454') : 'var(--ds-border)'}`,
-                borderRadius: 8, background: f.direction === d ? (d === 'Long' ? 'rgba(29,158,117,0.1)' : 'rgba(224,84,84,0.1)') : 'var(--ds-surface-2)',
-                color: f.direction === d ? (d === 'Long' ? 'var(--ds-green)' : '#e05454') : 'var(--ds-text-sec)',
-                fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
-              }}>{d === 'Long' ? '↑ Buy / Long' : '↓ Sell / Short'}</button>
-            ))}
-          </div>
-        </div>
-
-        {/* Prices */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
-          <div>
-            <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.06em', display: 'block', marginBottom: 6 }}>Entry price</label>
-            <input style={inp} type="number" inputMode="decimal" value={f.entry} onChange={e => set('entry', e.target.value)} placeholder="0.00" />
-          </div>
-          <div>
-            <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.06em', display: 'block', marginBottom: 6 }}>Exit price</label>
-            <input style={inp} type="number" inputMode="decimal" value={f.exit} onChange={e => set('exit', e.target.value)} placeholder="0.00" />
-          </div>
-        </div>
-
-        {/* Date */}
-        <div style={{ marginBottom: 14 }}>
-          <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.06em', display: 'block', marginBottom: 6 }}>Date</label>
-          <input style={{ ...inp, colorScheme: 'dark' }} type="date" value={f.date} onChange={e => set('date', e.target.value)} />
-        </div>
-
-        {/* Note */}
-        <div style={{ marginBottom: 20 }}>
-          <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.06em', display: 'block', marginBottom: 6 }}>Your note <span style={{ fontWeight: 400, textTransform: 'none' }}>(optional)</span></label>
-          <textarea style={{ ...inp, resize: 'none', minHeight: 64, lineHeight: 1.5 }} value={f.note} onChange={e => set('note', e.target.value)} placeholder="Why did you take this trade? Did you follow your plan?" />
-        </div>
-
-        {err && <div style={{ fontSize: 12.5, color: '#e05454', marginBottom: 14 }}>{err}</div>}
-
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={save} disabled={saving} style={{
-            flex: 1, padding: '12px', background: 'var(--ds-green)', color: '#fff', border: 'none',
-            borderRadius: 9, fontSize: 14, fontWeight: 700, cursor: saving ? 'default' : 'pointer',
-            opacity: saving ? 0.7 : 1, fontFamily: 'inherit',
-          }}>{saving ? 'Saving…' : 'Save trade'}</button>
-          <button onClick={onClose} style={{ padding: '12px 16px', background: 'transparent', color: 'var(--ds-text-sec)', border: '1px solid var(--ds-border)', borderRadius: 9, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Cancel</button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /* ── Welcome / empty state ──────────────────────────────────── */
 function WelcomeState({ onFirstTrade }) {
   const SAMPLE = [
@@ -1843,10 +1745,9 @@ export default function Dashboard() {
   const [equity, setEquity] = useState([])
   const [instruments, setInstruments] = useState([])
   const [loading, setLoading] = useState(true)
-  const [showModal,       setShowModal]       = useState(false)
-  const [showImport,      setShowImport]      = useState(false)
-  const [showBrokers,     setShowBrokers]     = useState(false)
-  const [showFirstTrade,  setShowFirstTrade]  = useState(false)
+  const [showModal,   setShowModal]   = useState(false)
+  const [showImport,  setShowImport]  = useState(false)
+  const [showBrokers, setShowBrokers] = useState(false)
 
   // Cursor spotlight: track mouse over .ds-spotlight elements
   useEffect(() => {
@@ -1940,17 +1841,9 @@ export default function Dashboard() {
       <TodayStrip stats={stats} />
       <TickerStrip quotes={quotes} />
 
-      {showFirstTrade && (
-        <SimpleTradeForm
-          onSaved={() => { setShowFirstTrade(false); fetchData() }}
-          onClose={() => setShowFirstTrade(false)}
-          activeJournal={activeJournal}
-        />
-      )}
-
       <main className="ds-main">
         {stats?.total_trades === 0 ? (
-          <WelcomeState onFirstTrade={() => setShowFirstTrade(true)} />
+          <WelcomeState onFirstTrade={() => setShowModal(true)} />
         ) : (
           <>
             {stats?.total_trades === 1 && <BrokerNudge onConnect={() => setShowBrokers(true)} />}
