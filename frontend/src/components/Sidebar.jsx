@@ -271,6 +271,7 @@ export default function Sidebar() {
         { label: 'Trades',      path: '/app/trades',        Icon: Icons.PastTrades },
         { label: 'Analytics',   path: '/app/analytics',     Icon: Icons.Analytics },
         { label: 'Calendar',    path: '/app/calendar',      Icon: Icons.Calendar },
+        { label: 'Strategies',  path: '/app/strategies',    Icon: Icons.Strategies },
       ],
     },
     {
@@ -284,8 +285,7 @@ export default function Sidebar() {
     {
       label: 'Tools',
       items: [
-        { label: 'Strategies',  path: '/app/strategies',    Icon: Icons.Strategies },
-        { label: 'Referral',    path: '/app/referral',      Icon: Icons.Referral   },
+        { label: 'Discount Code', path: '/app/referral', Icon: Icons.Referral },
       ],
     },
   ]
