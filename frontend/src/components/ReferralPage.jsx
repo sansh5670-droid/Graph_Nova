@@ -1,436 +1,488 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import api from '../api.js'
 
-/* ── Stat card ──────────────────────────────────────────────── */
-function StatCard({ value, label, sub, color = 'var(--ds-text)', delay = 0 }) {
-  return (
-    <div className="gn-reveal gn-hover-glow" style={{
-      animationDelay: `${delay}ms`,
-      background: 'var(--ds-surface)', border: '1px solid var(--ds-border)',
-      borderRadius: 12, padding: '20px 24px', flex: 1, textAlign: 'center',
-    }}>
-      <div style={{ fontSize: 36, fontWeight: 800, color, fontVariantNumeric: 'tabular-nums', letterSpacing: '-1px' }}>{value}</div>
-      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ds-text)', marginTop: 4 }}>{label}</div>
-      {sub && <div style={{ fontSize: 11, color: 'var(--ds-text-sec)', marginTop: 3 }}>{sub}</div>}
-    </div>
-  )
+/* ── CSS ── */
+let _injected = false
+function injectCss() {
+  if (_injected) return; _injected = true
+  const s = document.createElement('style')
+  s.textContent = `
+@keyframes rp-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.35;transform:scale(.85)} }
+@keyframes rp-popIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+@keyframes rp-glow  { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-6%,4%) scale(1.08)} }
+
+.rp-live-dot { width:6px;height:6px;border-radius:50%;background:var(--ds-green);display:inline-block;
+  animation:rp-pulse 1.6s ease-in-out infinite; }
+
+/* Hero */
+.rp-hero { position:relative;display:grid;grid-template-columns:1fr 280px;gap:28px;overflow:hidden;
+  background:linear-gradient(140deg,var(--ds-surface-2),var(--ds-surface));
+  border:1px solid var(--ds-border);border-radius:16px;padding:28px 30px;margin-bottom:30px;
+  animation:rp-popIn .5s cubic-bezier(.2,.7,.2,1) both; }
+.rp-glow { position:absolute;top:-40%;right:-10%;width:460px;height:460px;border-radius:50%;
+  background:radial-gradient(circle,rgba(29,158,117,.18),transparent 65%);filter:blur(8px);
+  animation:rp-glow 9s ease-in-out infinite;pointer-events:none; }
+.rp-hero-body { position:relative;z-index:1; }
+.rp-kicker { display:inline-flex;align-items:center;gap:6px;font-family:var(--ds-mono);font-size:11px;
+  font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--ds-green);margin-bottom:14px; }
+.rp-h { margin:0 0 10px;font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.05;color:var(--ds-text); }
+.rp-p { margin:0 0 22px;font-size:14px;line-height:1.6;color:var(--ds-text-sec);max-width:480px; }
+.rp-p strong { color:#5DCAA5;font-weight:600; }
+
+.rp-share-row { display:flex;align-items:center;gap:14px;flex-wrap:wrap; }
+.rp-share-row-sub { margin-top:14px;justify-content:space-between; }
+.rp-share-field { display:flex;align-items:center;gap:10px;background:var(--ds-bg,#0a0a0a);
+  border:1px solid var(--ds-border);border-radius:10px;padding:8px 8px 8px 14px;width:100%;max-width:480px; }
+.rp-share-ico { color:var(--ds-text-muted);display:flex;flex:none; }
+.rp-share-val { font-family:var(--ds-mono);font-size:13.5px;font-weight:500;color:var(--ds-text);flex:1;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.rp-copy-btn { display:inline-flex;align-items:center;gap:7px;background:var(--ds-green);color:#fff;
+  border:1px solid var(--ds-green);border-radius:7px;padding:8px 14px;font-size:12.5px;font-weight:600;
+  cursor:pointer;white-space:nowrap;flex:none;transition:background .14s;font-family:inherit; }
+.rp-copy-btn:hover { filter:brightness(1.1); }
+.rp-copy-btn.done { background:var(--ds-surface-2);color:var(--ds-green);border-color:rgba(29,158,117,.4); }
+
+.rp-code-field { display:flex;align-items:center;gap:10px; }
+.rp-code-l { font-family:var(--ds-mono);font-size:11px;color:var(--ds-text-sec);text-transform:uppercase;letter-spacing:.06em; }
+.rp-code-chip { display:inline-flex;align-items:center;gap:9px;background:var(--ds-surface-2);
+  border:1px dashed var(--ds-border);border-radius:7px;padding:6px 11px;cursor:pointer;
+  color:var(--ds-text-sec);transition:all .14s;font-family:inherit; }
+.rp-code-chip:hover { border-color:var(--ds-green);color:var(--ds-green); }
+.rp-code-chip.done { border-style:solid;border-color:rgba(29,158,117,.4);color:var(--ds-green); }
+.rp-code-val { font-family:var(--ds-mono);font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--ds-text); }
+
+.rp-share-btns { display:flex;gap:8px;flex-wrap:wrap; }
+.rp-sh-btn { display:inline-flex;align-items:center;gap:7px;background:var(--ds-surface);
+  border:1px solid var(--ds-border);color:var(--ds-text-sec);border-radius:7px;padding:7px 12px;
+  font-size:12px;font-weight:500;transition:all .14s;text-decoration:none;font-family:inherit; }
+.rp-sh-btn:hover { color:var(--ds-text);border-color:var(--ds-border);transform:translateY(-1px); }
+.rp-sh-btn.wa:hover { color:#25D366;border-color:rgba(37,211,102,.4); }
+.rp-sh-btn.tw:hover { color:#fff;border-color:var(--ds-text-muted); }
+.rp-sh-btn.ml:hover { color:#5aabdd;border-color:rgba(90,171,221,.4); }
+
+.rp-aside { position:relative;z-index:1;display:flex;flex-direction:column;gap:12px; }
+.rp-earn-big { background:var(--ds-bg,#0a0a0a);border:1px solid var(--ds-border);border-radius:12px;
+  padding:18px 20px;display:flex;flex-direction:column;gap:3px; }
+.rp-earn-l { font-family:var(--ds-mono);font-size:10px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--ds-text-sec); }
+.rp-earn-v { font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--ds-green);
+  font-variant-numeric:tabular-nums;line-height:1.1; }
+.rp-earn-s { font-family:var(--ds-mono);font-size:11.5px;color:#d29922; }
+.rp-earn-split { display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:var(--ds-border);border:1px solid var(--ds-border);border-radius:11px;overflow:hidden; }
+.rp-earn-cell { background:var(--ds-bg,#0a0a0a);padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:3px; }
+.rp-ec-v { font-family:var(--ds-mono);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums; }
+.rp-ec-l { font-family:var(--ds-mono);font-size:9.5px;color:var(--ds-text-sec);text-transform:uppercase;letter-spacing:.06em; }
+
+/* Block */
+.rp-block { margin-bottom:32px; }
+.rp-block-hd { display:flex;align-items:center;gap:14px;margin-bottom:16px; }
+.rp-block-l { font-size:13px;font-weight:600;color:var(--ds-text);letter-spacing:-.01em;white-space:nowrap; }
+.rp-block-meta { font-family:var(--ds-mono);font-size:11px;color:var(--ds-text-sec);white-space:nowrap; }
+.rp-block-rule { flex:1;height:1px;background:var(--ds-border); }
+
+/* Steps */
+.rp-steps { display:grid;grid-template-columns:repeat(3,1fr);gap:14px; }
+.rp-step { position:relative;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:12px;
+  padding:18px;display:flex;flex-direction:column;gap:10px;overflow:hidden; }
+.rp-step-n { position:absolute;top:12px;right:16px;font-family:var(--ds-mono);font-size:30px;font-weight:700;
+  color:var(--ds-surface-2);letter-spacing:-.04em; }
+.rp-step-ico { width:38px;height:38px;border-radius:10px;background:rgba(29,158,117,.1);
+  border:1px solid rgba(29,158,117,.3);color:var(--ds-green);display:grid;place-items:center; }
+.rp-step-t { font-size:14px;font-weight:600;color:var(--ds-text); }
+.rp-step-d { font-size:12.5px;line-height:1.55;color:var(--ds-text-sec); }
+
+/* Tiers */
+.rp-tier-track { position:relative; }
+.rp-tier-line { position:absolute;top:18px;left:8%;right:8%;height:3px;background:var(--ds-border);
+  border-radius:999px;overflow:hidden;z-index:0; }
+.rp-tier-fill { height:100%;background:linear-gradient(90deg,#0F6E56,var(--ds-green));border-radius:999px;transition:width .5s; }
+.rp-tier-grid { position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:14px; }
+.rp-tier { background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:12px;
+  padding:14px 16px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px; }
+.rp-tier-node { width:36px;height:36px;border-radius:50%;background:var(--ds-surface-2);
+  border:2px solid var(--ds-border);color:var(--ds-text-muted);display:grid;place-items:center;
+  font-family:var(--ds-mono);font-size:14px;font-weight:700;margin-bottom:6px;transition:all .2s; }
+.rp-tier.reached .rp-tier-node { background:var(--ds-green);border-color:var(--ds-green);color:#fff;
+  box-shadow:0 0 0 5px rgba(29,158,117,.12); }
+.rp-tier.next .rp-tier-node { border-color:var(--ds-green);color:var(--ds-green); }
+.rp-tier-name { font-family:var(--ds-mono);font-size:10.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--ds-text-sec); }
+.rp-tier.reached .rp-tier-name { color:var(--ds-green); }
+.rp-tier-reward { font-size:15px;font-weight:600;color:var(--ds-text);letter-spacing:-.01em; }
+.rp-tier-bonus { font-size:12px;color:var(--ds-text-sec);line-height:1.4; }
+.rp-tier-need { margin-top:4px;font-family:var(--ds-mono);font-size:10px;padding:3px 9px;
+  border-radius:999px;border:1px solid var(--ds-border);color:var(--ds-text-muted); }
+.rp-tier.reached .rp-tier-need { color:var(--ds-green);border-color:rgba(29,158,117,.35);background:rgba(29,158,117,.08); }
+.rp-tier.next .rp-tier-need { color:#d29922;border-color:rgba(210,153,34,.35);background:rgba(210,153,34,.08); }
+
+/* Referral table */
+.rp-fseg { display:inline-flex;padding:2px;background:var(--ds-surface-2);border:1px solid var(--ds-border);border-radius:6px;gap:2px; }
+.rp-fchip { border:1px solid transparent;background:transparent;color:var(--ds-text-sec);border-radius:5px;
+  font-size:11.5px;font-weight:500;padding:5px 10px;cursor:pointer;white-space:nowrap;font-family:var(--ds-mono);
+  letter-spacing:.02em;transition:all .12s;font-family:inherit; }
+.rp-fchip:hover { color:var(--ds-text); }
+.rp-fchip.on { background:var(--ds-surface);color:var(--ds-text);box-shadow:0 1px 2px rgba(0,0,0,.25); }
+.rp-fchip-n { color:var(--ds-text-muted); }
+.rp-fchip.on .rp-fchip-n { color:var(--ds-green); }
+
+.rp-table { border:1px solid var(--ds-border);border-radius:12px;overflow:hidden;background:var(--ds-surface); }
+.rp-row { display:grid;grid-template-columns:1fr 110px 130px 110px;align-items:center;gap:12px;padding:13px 18px; }
+.rp-row+.rp-row { border-top:1px solid var(--ds-border); }
+.rp-head { background:var(--ds-surface-2);font-family:var(--ds-mono);font-size:10px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.08em;color:var(--ds-text-sec);padding:10px 18px; }
+.rp-row:not(.rp-head):hover { background:var(--ds-surface-2); }
+.rp-r { text-align:right; }
+.rp-who { display:flex;align-items:center;gap:11px;min-width:0; }
+.rp-av { width:32px;height:32px;border-radius:50%;flex:none;background:var(--ds-surface-2);
+  border:1px solid var(--ds-border);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ds-text-sec); }
+.rp-nm { display:flex;flex-direction:column;gap:1px;min-width:0; }
+.rp-name { font-size:13px;font-weight:600;color:var(--ds-text); }
+.rp-handle { font-family:var(--ds-mono);font-size:11px;color:var(--ds-text-muted); }
+.rp-date { font-family:var(--ds-mono);font-size:12px;color:var(--ds-text-sec); }
+.rp-badge { display:inline-flex;align-items:center;gap:4px;justify-self:start;font-family:var(--ds-mono);
+  font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+  padding:3px 10px;border-radius:999px;border:1px solid; }
+.rp-badge.active  { color:var(--ds-green);border-color:rgba(29,158,117,.38);background:rgba(29,158,117,.1); }
+.rp-badge.joined  { color:var(--ds-text-sec);border-color:var(--ds-border);background:var(--ds-surface-2); }
+.rp-reward { font-family:var(--ds-mono);font-size:13px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums; }
+.rp-reward.good  { color:var(--ds-green); }
+.rp-reward.muted { color:var(--ds-text-muted); }
+
+.rp-foot { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:0 2px; }
+.rp-foot-note { font-size:11.5px;color:var(--ds-text-muted); }
+
+/* code editor (set your code section) */
+.rp-code-editor { background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:10px;
+  padding:18px 20px;display:flex;flex-direction:column;gap:10px; }
+.rp-code-input-row { display:flex;gap:8px;align-items:center; }
+.rp-code-input { background:var(--ds-surface-2);border:1px solid var(--ds-border);border-radius:7px;
+  padding:9px 12px;font-size:13px;font-family:var(--ds-mono);font-weight:600;letter-spacing:.04em;
+  color:var(--ds-text);outline:none;width:200px;text-transform:uppercase;transition:border-color .15s; }
+.rp-code-input:focus { border-color:var(--ds-green); }
+.rp-code-save { background:var(--ds-green);color:#fff;border:none;border-radius:7px;padding:9px 16px;
+  font-size:12.5px;font-weight:600;cursor:pointer;transition:filter .12s;font-family:inherit; }
+.rp-code-save:hover:not(:disabled) { filter:brightness(1.1); }
+.rp-code-save:disabled { opacity:.5;cursor:default; }
+.rp-code-hint { font-size:11.5px;color:var(--ds-text-muted); }
+
+@media(max-width:900px) {
+  .rp-hero { grid-template-columns:1fr; }
+  .rp-aside { flex-direction:row; }
+  .rp-earn-big { flex:1; }
+  .rp-earn-split { flex:1.4; }
+  .rp-steps { grid-template-columns:1fr; }
+  .rp-tier-line { display:none; }
+  .rp-tier-grid { grid-template-columns:1fr; }
+  .rp-row { grid-template-columns:1fr 100px 110px; }
+  .rp-row > :nth-child(2) { display:none; }
+  .rp-head > :nth-child(2) { display:none; }
+}
+`
+  document.head.appendChild(s)
 }
 
-/* ── Step card ──────────────────────────────────────────────── */
-function Step({ n, icon, title, desc, delay }) {
-  return (
-    <div className="gn-reveal" style={{ animationDelay: `${delay}ms`, flex: 1, textAlign: 'center', padding: '0 12px' }}>
-      <div style={{
-        width: 52, height: 52, borderRadius: '50%', margin: '0 auto 14px',
-        background: 'var(--ds-green-soft)', border: '1px solid rgba(29,158,117,0.3)',
-        display: 'grid', placeItems: 'center', fontSize: 22,
-      }}>{icon}</div>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ds-green)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Step {n}</div>
-      <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ds-text)', marginBottom: 6 }}>{title}</div>
-      <div style={{ fontSize: 12, color: 'var(--ds-text-sec)', lineHeight: 1.6 }}>{desc}</div>
-    </div>
-  )
-}
+/* ── utils ── */
+const fmtInr = (n) => '₹' + Math.abs(n).toLocaleString('en-IN')
+const initials = (name) => (name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
 
-/* ── Share button ───────────────────────────────────────────── */
-function ShareBtn({ href, bg, icon, label }) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" style={{
-      display: 'flex', alignItems: 'center', gap: 8,
-      padding: '9px 16px', borderRadius: 8, background: bg,
-      color: '#fff', fontSize: 13, fontWeight: 600,
-      textDecoration: 'none', transition: 'filter 0.12s',
-    }}
-      onMouseEnter={e => e.currentTarget.style.filter = 'brightness(1.1)'}
-      onMouseLeave={e => e.currentTarget.style.filter = 'none'}
-    >
-      <span style={{ fontSize: 16 }}>{icon}</span> {label}
-    </a>
-  )
-}
+/* ── icons ── */
+const IcLink    = (p) => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+const IcCopy    = (p) => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+const IcCheck   = (p) => <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" {...p}><polyline points="20 6 9 17 4 12"/></svg>
+const IcGift    = (p) => <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" {...p}><rect x="2" y="6.5" width="12" height="7.5" rx="1"/><path d="M1.5 6.5h13M8 6.5V14"/><path d="M8 6.5S7 3 5.2 3a1.7 1.7 0 0 0 0 3.5zM8 6.5S9 3 10.8 3a1.7 1.7 0 0 1 0 3.5z"/></svg>
+const IcArrow   = (p) => <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+const IcWA      = (p) => <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M17.6 6.3A7.85 7.85 0 0 0 12 4a7.94 7.94 0 0 0-6.9 11.9L4 20l4.2-1.1A7.93 7.93 0 0 0 12 19.9 7.95 7.95 0 0 0 17.6 6.3ZM12 18.5a6.6 6.6 0 0 1-3.4-.9l-.24-.15-2.5.65.67-2.43-.16-.25A6.6 6.6 0 1 1 12 18.5Zm3.6-4.95c-.2-.1-1.17-.58-1.35-.64s-.31-.1-.44.1-.5.64-.62.77-.23.15-.43.05a5.4 5.4 0 0 1-1.6-1 6 6 0 0 1-1.1-1.37c-.12-.2 0-.3.09-.4s.2-.23.3-.35a1.35 1.35 0 0 0 .2-.34.37.37 0 0 0 0-.35c0-.1-.44-1.06-.6-1.45s-.32-.33-.44-.34h-.38a.72.72 0 0 0-.52.24 2.2 2.2 0 0 0-.69 1.64 3.83 3.83 0 0 0 .8 2 8.76 8.76 0 0 0 3.35 2.96c.47.2.83.32 1.11.42a2.69 2.69 0 0 0 1.23.08 2 2 0 0 0 1.32-.93 1.66 1.66 0 0 0 .11-.93c-.04-.08-.17-.13-.37-.23Z"/></svg>
+const IcTwitter = (p) => <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M18.9 2H22l-7.1 8.1L23 22h-6.5l-5.1-6.6L5.6 22H2.5l7.6-8.7L1.6 2h6.6l4.6 6.1L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg>
+const IcMail    = (p) => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
 
-/* ── Code editor ─────────────────────────────────────────────── */
-function CodeEditor({ currentCode, onSaved }) {
-  const [editing, setEditing]   = useState(!currentCode)
-  const [value,   setValue]     = useState(currentCode || '')
-  const [status,  setStatus]    = useState('idle') // idle | checking | available | taken | invalid | saving | saved
-  const [errMsg,  setErrMsg]    = useState('')
-  const debounce = useRef(null)
-
-  const statusColor = {
-    available: '#1D9E75',
-    taken:     '#dc3c3c',
-    invalid:   '#dc3c3c',
-    saved:     '#1D9E75',
-  }[status] || 'var(--ds-text-sec)'
-
-  const statusText = {
-    checking:  'Checking…',
-    available: 'Available ✓',
-    taken:     'Already taken',
-    invalid:   errMsg || 'Letters, numbers & underscores only (3–20 chars)',
-    saved:     'Saved!',
-  }[status] || ''
-
-  const handleChange = (val) => {
-    const upper = val.toUpperCase().replace(/[^A-Z0-9_]/g, '')
-    setValue(upper)
-    setStatus('idle')
-    clearTimeout(debounce.current)
-    if (!upper || upper === currentCode) return
-    if (upper.length < 3) { setStatus('idle'); return }
-    setStatus('checking')
-    debounce.current = setTimeout(async () => {
-      try {
-        const res = await api.get(`/referral/check/${upper}`)
-        if (res.data.available) {
-          setStatus('available')
-        } else {
-          setStatus(res.data.reason === 'invalid_format' ? 'invalid' : 'taken')
-          setErrMsg('')
-        }
-      } catch {
-        setStatus('idle')
-      }
-    }, 450)
-  }
-
-  const save = async () => {
-    if (status !== 'available' && value !== currentCode) return
-    setStatus('saving')
-    try {
-      const res = await api.put('/referral/code', { code: value })
-      setStatus('saved')
-      setEditing(false)
-      onSaved(res.data.code)
-      setTimeout(() => setStatus('idle'), 2000)
-    } catch (err) {
-      const detail = err.response?.data?.detail || ''
-      if (detail.includes('taken')) {
-        setStatus('taken')
-      } else {
-        setStatus('invalid')
-        setErrMsg(detail)
-      }
+/* ── copy hook ── */
+function useCopy() {
+  const [copied, setCopied] = useState(false)
+  const copy = (text) => {
+    const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1600) }
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done).catch(done)
+    else {
+      const ta = document.createElement('textarea')
+      ta.value = text; document.body.appendChild(ta); ta.select()
+      try { document.execCommand('copy') } catch {}
+      document.body.removeChild(ta); done()
     }
   }
-
-  const canSave = status === 'available' || (value === currentCode && value.length >= 3)
-
-  if (!editing && currentCode) {
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16 }}>
-        <span style={{ fontSize: 12, color: 'var(--ds-text-sec)' }}>Your code:</span>
-        <span style={{
-          fontFamily: 'var(--ds-mono)', fontSize: 15, fontWeight: 700,
-          color: 'var(--ds-green)', letterSpacing: '0.12em',
-          background: 'var(--ds-green-soft)', padding: '3px 12px', borderRadius: 6,
-          border: '1px solid rgba(29,158,117,0.3)',
-        }}>{currentCode}</span>
-        <button
-          onClick={() => { setEditing(true); setValue(currentCode); setStatus('idle') }}
-          style={{
-            background: 'none', border: '1px solid var(--ds-border)',
-            borderRadius: 6, padding: '3px 10px', cursor: 'pointer',
-            fontSize: 11, fontWeight: 600, color: 'var(--ds-text-sec)',
-            transition: 'border-color 0.15s, color 0.15s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--ds-green)'; e.currentTarget.style.color = 'var(--ds-green)' }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--ds-border)'; e.currentTarget.style.color = 'var(--ds-text-sec)' }}
-        >
-          Change
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <div style={{ marginTop: 16 }}>
-      <div style={{ fontSize: 12, color: 'var(--ds-text-sec)', marginBottom: 8 }}>
-        {currentCode ? 'Change your code:' : 'Set a code word for your students:'}
-      </div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', maxWidth: 380 }}>
-        <div style={{ flex: 1, position: 'relative' }}>
-          <input
-            value={value}
-            onChange={e => handleChange(e.target.value)}
-            placeholder="e.g. FINPRO or NIFTY2024"
-            maxLength={20}
-            autoFocus
-            style={{
-              width: '100%', boxSizing: 'border-box',
-              padding: '9px 36px 9px 12px',
-              background: 'var(--ds-surface-2)',
-              border: `1.5px solid ${
-                status === 'available' || status === 'saved' ? 'rgba(29,158,117,0.6)' :
-                status === 'taken' || status === 'invalid'   ? 'rgba(220,60,60,0.5)'  :
-                'var(--ds-border-strong)'
-              }`,
-              borderRadius: 8, color: 'var(--ds-text)',
-              fontFamily: 'var(--ds-mono)', fontSize: 14, fontWeight: 700,
-              letterSpacing: '0.1em', outline: 'none', transition: 'border-color 0.2s',
-            }}
-          />
-          {/* Status icon */}
-          <span style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)' }}>
-            {status === 'checking' && (
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ds-text-sec)" strokeWidth="2.5"
-                style={{ animation: 'spin 0.8s linear infinite' }}>
-                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" strokeLinecap="round"/>
-              </svg>
-            )}
-            {(status === 'available' || status === 'saved') && (
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                <polyline points="2.5 7 5.5 10.5 11.5 3.5" stroke="#1D9E75" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            )}
-            {(status === 'taken' || status === 'invalid') && (
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                <line x1="3" y1="3" x2="11" y2="11" stroke="#dc3c3c" strokeWidth="2" strokeLinecap="round"/>
-                <line x1="11" y1="3" x2="3" y2="11" stroke="#dc3c3c" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-            )}
-          </span>
-        </div>
-        <button
-          onClick={save}
-          disabled={!canSave || status === 'saving'}
-          style={{
-            padding: '9px 18px', background: canSave ? 'var(--ds-green)' : 'var(--ds-surface-2)',
-            border: `1px solid ${canSave ? 'transparent' : 'var(--ds-border)'}`,
-            borderRadius: 8, color: canSave ? '#fff' : 'var(--ds-text-sec)',
-            fontSize: 13, fontWeight: 700, cursor: canSave ? 'pointer' : 'default',
-            transition: 'background 0.15s, color 0.15s', whiteSpace: 'nowrap',
-          }}
-        >
-          {status === 'saving' ? 'Saving…' : 'Save'}
-        </button>
-        {currentCode && (
-          <button
-            onClick={() => { setEditing(false); setValue(currentCode); setStatus('idle') }}
-            style={{
-              padding: '9px 14px', background: 'none',
-              border: '1px solid var(--ds-border)',
-              borderRadius: 8, color: 'var(--ds-text-sec)',
-              fontSize: 13, cursor: 'pointer',
-            }}
-          >
-            Cancel
-          </button>
-        )}
-      </div>
-      {statusText && (
-        <div style={{ fontSize: 11, color: statusColor, marginTop: 6 }}>{statusText}</div>
-      )}
-      <div style={{ fontSize: 11, color: 'var(--ds-text-sec)', marginTop: 6, opacity: 0.7 }}>
-        Letters, numbers & underscores only · 3–20 characters · uppercase
-      </div>
-    </div>
-  )
+  return [copied, copy]
 }
 
-/* ── Main ────────────────────────────────────────────────────── */
+const TIERS = [
+  { count: 3,  label: 'Bronze', reward: '1 month Pro free',   bonus: '₹1,500 bonus credit' },
+  { count: 6,  label: 'Silver', reward: '3 months Pro free',  bonus: 'Custom dashboard themes' },
+  { count: 10, label: 'Gold',   reward: '1 year Pro free',    bonus: 'Lifetime API access' },
+]
+
 export default function ReferralPage() {
-  const [info,    setInfo]    = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [copied,  setCopied]  = useState(false)
+  useEffect(() => { injectCss() }, [])
+
+  const [info,        setInfo]        = useState(null)
+  const [loading,     setLoading]     = useState(true)
+  const [codeInput,   setCodeInput]   = useState('')
+  const [codeSaving,  setCodeSaving]  = useState(false)
+  const [codeErr,     setCodeErr]     = useState('')
+  const [filter,      setFilter]      = useState('All')
+  const [linkCopied,  copyLink]       = useCopy()
+  const [codeCopied,  copyCode]       = useCopy()
 
   useEffect(() => {
-    api.get('/referral').then(r => setInfo(r.data)).finally(() => setLoading(false))
+    api.get('/referral').then(r => {
+      setInfo(r.data)
+      setCodeInput(r.data.code || '')
+    }).catch(() => {}).finally(() => setLoading(false))
   }, [])
 
-  const handleCodeSaved = (newCode) => {
-    setInfo(prev => ({ ...prev, code: newCode }))
+  const saveCode = async () => {
+    if (!codeInput.trim()) return
+    setCodeSaving(true); setCodeErr('')
+    try {
+      const r = await api.put('/referral/code', { code: codeInput.trim() })
+      setInfo(prev => ({ ...prev, code: r.data.code }))
+      setCodeInput(r.data.code)
+    } catch (e) {
+      setCodeErr(e?.data?.detail || 'Code unavailable — try another')
+    } finally { setCodeSaving(false) }
   }
 
-  const referralLink = info?.code
-    ? `${window.location.origin}/pricing?ref=${info.code}`
-    : null
+  const code   = info?.code || ''
+  const link   = code ? `graphnova.co.in/pricing?ref=${code}` : 'graphnova.co.in/pricing'
+  const fullLink = `https://www.graphnova.co.in/pricing${code ? `?ref=${code}` : ''}`
 
-  const copyLink = () => {
-    if (!referralLink) return
-    navigator.clipboard.writeText(referralLink).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
+  const invited      = info?.total_referred  ?? 0
+  const activePro    = info?.active_count    ?? 0
+  const earned       = activePro * 1500
+  const pending      = Math.max(0, invited - activePro) * 1500
 
-  const shareText = referralLink
-    ? encodeURIComponent(`I've been using GraphNova to track and improve my trading. It's got AI coaching, equity curves, strategy tracking and more. Join using my link! ${referralLink}`)
-    : ''
+  const referrals    = info?.referrals ?? []
+  const counts       = useMemo(() => {
+    const c = { All: referrals.length, Active: 0, Joined: 0 }
+    referrals.forEach(r => { c[r.is_active ? 'Active' : 'Joined']++ })
+    return c
+  }, [referrals])
+  const filtered     = filter === 'All' ? referrals : referrals.filter(r => (filter === 'Active') === r.is_active)
 
-  if (loading) return <div className="loading">Loading…</div>
+  const proCount = activePro
+  const maxTier  = TIERS[TIERS.length - 1].count
+  const tierPct  = Math.min(100, (proCount / maxTier) * 100)
+
+  const shareText = encodeURIComponent(`I track every trade with GraphNova — clean journal, real edge. Use my link for ₹1,500 off Pro:`)
+  const encUrl    = encodeURIComponent(fullLink)
+
+  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: 'var(--ds-text-muted)', fontSize: 13 }}>Loading…</div>
 
   return (
-    <div style={{ padding: 28, maxWidth: 860, width: '100%' }}>
+    <div style={{ padding: '24px 28px 64px', maxWidth: 1160, width: '100%' }}>
 
-      {/* ── Hero ─────────────────────────────────────────── */}
-      <div className="gn-reveal" style={{
-        background: 'linear-gradient(135deg, color-mix(in oklab, var(--ds-green) 10%, var(--ds-surface)), var(--ds-surface))',
-        border: '1px solid var(--ds-border)',
-        borderRadius: 16, padding: '36px 40px', marginBottom: 24,
-        position: 'relative', overflow: 'hidden',
-      }}>
-        <div style={{
-          position: 'absolute', top: -60, right: -60,
-          width: 200, height: 200, borderRadius: '50%',
-          background: 'radial-gradient(circle, color-mix(in oklab, var(--ds-green) 18%, transparent), transparent 70%)',
-          pointerEvents: 'none',
-        }} />
+      {/* ── Hero ── */}
+      <section className="rp-hero">
+        <div className="rp-glow" aria-hidden />
+        <div className="rp-hero-body">
+          <span className="rp-kicker"><IcGift /> Referral programme</span>
+          <h2 className="rp-h">Trade better, together.</h2>
+          <p className="rp-p">Share GraphNova with a fellow trader. When they upgrade to Pro, you both get <strong>₹1,500 in credit</strong> — and you climb toward free months and perks.</p>
 
-        <div style={{ position: 'relative' }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ds-green)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>
-            Referral Programme
-          </div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--ds-text)', margin: '0 0 10px', letterSpacing: '-0.5px' }}>
-            Set your code, invite traders
-          </h1>
-          <p style={{ fontSize: 14, color: 'var(--ds-text-sec)', margin: '0 0 24px', lineHeight: 1.6, maxWidth: 500 }}>
-            Choose a memorable code word — share it with your students or community. When they sign up and enter your code, they unlock a discounted rate.
-          </p>
-
-          {/* Code editor */}
-          <CodeEditor currentCode={info?.code || null} onSaved={handleCodeSaved} />
-
-          {/* Link box — only shown once a code is set */}
-          {referralLink && (
-            <div style={{ marginTop: 24 }}>
-              <div style={{ fontSize: 12, color: 'var(--ds-text-sec)', marginBottom: 8 }}>Shareable link:</div>
-              <div style={{
-                display: 'flex', gap: 0, background: 'var(--ds-surface-2)',
-                border: '1px solid var(--ds-border-strong)', borderRadius: 10,
-                overflow: 'hidden', maxWidth: 520,
-              }}>
-                <div style={{
-                  flex: 1, padding: '11px 14px', fontSize: 13,
-                  color: 'var(--ds-text-sec)', fontFamily: 'var(--ds-mono)',
-                  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                }}>
-                  {referralLink}
-                </div>
-                <button onClick={copyLink} style={{
-                  padding: '11px 20px',
-                  background: copied ? 'var(--ds-green)' : 'var(--ds-surface-3)',
-                  border: 'none', borderLeft: '1px solid var(--ds-border-strong)',
-                  color: copied ? '#fff' : 'var(--ds-text)', fontSize: 13, fontWeight: 600,
-                  cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background 0.2s, color 0.2s',
-                  display: 'flex', alignItems: 'center', gap: 6,
-                }}>
-                  {copied
-                    ? <><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="2 7 5.5 10.5 12 3.5" /></svg> Copied!</>
-                    : <><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="4" width="8" height="8" rx="1.5"/><path d="M2 10V2h8" strokeLinecap="round"/></svg> Copy</>
-                  }
-                </button>
-              </div>
+          {/* Link field */}
+          <div className="rp-share-row">
+            <div className="rp-share-field">
+              <span className="rp-share-ico"><IcLink /></span>
+              <span className="rp-share-val">{link}</span>
+              <button className={`rp-copy-btn${linkCopied ? ' done' : ''}`} onClick={() => copyLink(fullLink)}>
+                {linkCopied ? <><IcCheck width="13" height="13" /> Copied</> : <><IcCopy /> Copy link</>}
+              </button>
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Stats ────────────────────────────────────────── */}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
-        <StatCard value={info?.total_referred ?? 0} label="Traders Invited" sub="used your code to sign up" color="var(--ds-text)" delay={0} />
-        <StatCard value={info?.active_count ?? 0} label="Active Traders" sub="have logged at least 1 trade" color="var(--ds-green)" delay={60} />
-        <StatCard
-          value={info?.total_referred ? Math.round((info.active_count / info.total_referred) * 100) + '%' : '—'}
-          label="Activation Rate" sub="of referrals are actively trading" color="var(--ds-text)" delay={120}
-        />
-      </div>
-
-      {/* ── Share buttons — only if code is set ──────────── */}
-      {referralLink && (
-        <div className="gn-reveal" style={{
-          background: 'var(--ds-surface)', border: '1px solid var(--ds-border)',
-          borderRadius: 12, padding: '20px 24px', marginBottom: 24,
-        }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 14 }}>
-            Share via
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <ShareBtn href={`https://wa.me/?text=${shareText}`} bg="#25D366" icon="💬" label="WhatsApp" />
-            <ShareBtn href={`https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent('Join me on GraphNova — an AI-powered trading journal')}`} bg="#229ED9" icon="✈️" label="Telegram" />
-            <ShareBtn href={`https://twitter.com/intent/tweet?text=${shareText}`} bg="#000000" icon="𝕏" label="Post on X" />
-            <ShareBtn href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(referralLink)}`} bg="#0077B5" icon="🔗" label="LinkedIn" />
+
+          {/* Code + share buttons */}
+          <div className="rp-share-row rp-share-row-sub">
+            <div className="rp-code-field">
+              <span className="rp-code-l">Your code</span>
+              {code ? (
+                <button className={`rp-code-chip${codeCopied ? ' done' : ''}`} onClick={() => copyCode(code)} title="Copy code">
+                  <span className="rp-code-val">{code}</span>
+                  {codeCopied ? <IcCheck width="12" height="12" /> : <IcCopy width="12" height="12" />}
+                </button>
+              ) : (
+                <span style={{ fontSize: 12, color: 'var(--ds-text-muted)', fontStyle: 'italic' }}>not set — add below</span>
+              )}
+            </div>
+            <div className="rp-share-btns">
+              <a className="rp-sh-btn wa" href={`https://wa.me/?text=${shareText}%20${encUrl}`} target="_blank" rel="noopener"><IcWA /> WhatsApp</a>
+              <a className="rp-sh-btn tw" href={`https://twitter.com/intent/tweet?text=${shareText}&url=${encUrl}`} target="_blank" rel="noopener"><IcTwitter /> Post</a>
+              <a className="rp-sh-btn ml" href={`mailto:?subject=Try%20GraphNova&body=${shareText}%20${fullLink}`}><IcMail /> Email</a>
+            </div>
           </div>
         </div>
+
+        {/* Aside stats */}
+        <div className="rp-aside">
+          <div className="rp-earn-big">
+            <span className="rp-earn-l">Total earned</span>
+            <span className="rp-earn-v">{fmtInr(earned)}</span>
+            {pending > 0 && <span className="rp-earn-s">{fmtInr(pending)} pending</span>}
+          </div>
+          <div className="rp-earn-split">
+            <div className="rp-earn-cell"><span className="rp-ec-v">{invited}</span><span className="rp-ec-l">Invited</span></div>
+            <div className="rp-earn-cell"><span className="rp-ec-v">{invited}</span><span className="rp-ec-l">Joined</span></div>
+            <div className="rp-earn-cell"><span className="rp-ec-v" style={{ color: 'var(--ds-green)' }}>{activePro}</span><span className="rp-ec-l">Active</span></div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Set your code ── */}
+      {!code && (
+        <section className="rp-block">
+          <div className="rp-block-hd">
+            <span className="rp-block-l">Set your referral code</span>
+            <span className="rp-block-rule" />
+          </div>
+          <div className="rp-code-editor">
+            <div className="rp-code-input-row">
+              <input className="rp-code-input" value={codeInput}
+                onChange={e => { setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '')); setCodeErr('') }}
+                placeholder="E.G. FINPRO2026" maxLength={20}
+                onKeyDown={e => e.key === 'Enter' && saveCode()} />
+              <button className="rp-code-save" onClick={saveCode} disabled={codeSaving || !codeInput.trim()}>
+                {codeSaving ? 'Saving…' : 'Save code'}
+              </button>
+            </div>
+            {codeErr && <span style={{ fontSize: 12, color: 'var(--ds-red,#e05454)' }}>{codeErr}</span>}
+            <span className="rp-code-hint">3–20 characters · letters, numbers & underscores · uppercase</span>
+          </div>
+        </section>
       )}
 
-      {/* ── How it works ─────────────────────────────────── */}
-      <div className="gn-reveal" style={{
-        background: 'var(--ds-surface)', border: '1px solid var(--ds-border)',
-        borderRadius: 12, padding: '24px 28px', marginBottom: 24,
-      }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 24 }}>
-          How it works
+      {/* ── How it works ── */}
+      <section className="rp-block">
+        <div className="rp-block-hd">
+          <span className="rp-block-l">How it works</span>
+          <span className="rp-block-rule" />
         </div>
-        <div style={{ display: 'flex', gap: 0, position: 'relative' }}>
-          <div style={{
-            position: 'absolute', top: 26, left: '16.66%', right: '16.66%', height: 1,
-            background: 'linear-gradient(to right, transparent, var(--ds-border), var(--ds-border), transparent)',
-          }} />
-          <Step n={1} icon="✏️" delay={0} title="Set your code" desc="Choose a memorable word — your institute name, batch name, or anything your students will recognise" />
-          <Step n={2} icon="📢" delay={80} title="Share with students" desc="Students enter your code on the payment page to unlock their discounted membership rate" />
-          <Step n={3} icon="📈" delay={160} title="Track who's active" desc="See who joined through your code and which traders are actively logging trades" />
-        </div>
-      </div>
-
-      {/* ── Referred users list ──────────────────────────── */}
-      {info?.referrals?.length > 0 && (
-        <div className="gn-reveal" style={{
-          background: 'var(--ds-surface)', border: '1px solid var(--ds-border)',
-          borderRadius: 12, overflow: 'hidden',
-        }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--ds-border)' }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              People who joined with your code
-            </div>
-          </div>
-          {info.referrals.map((r, i) => (
-            <div key={r.username} style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              padding: '12px 20px',
-              borderBottom: i < info.referrals.length - 1 ? '1px solid var(--ds-border)' : 'none',
-            }}
-              onMouseEnter={e => e.currentTarget.style.background = 'var(--ds-hover)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-            >
-              <div style={{
-                width: 32, height: 32, borderRadius: '50%',
-                background: 'var(--ds-surface-2)', border: '1px solid var(--ds-border)',
-                display: 'grid', placeItems: 'center',
-                fontSize: 13, fontWeight: 700, color: 'var(--ds-text)', flexShrink: 0,
-              }}>
-                {r.username[0].toUpperCase()}
+        <div className="rp-steps">
+          {[
+            { n: 1, Icon: IcLink,  t: 'Share your link',   d: "Send your personal link or code to a trader who'd love a cleaner journal." },
+            { n: 2, Icon: IcGift,  t: 'They get ₹1,500',   d: 'Your friend signs up and gets ₹1,500 off their first Pro plan — no strings.' },
+            { n: 3, Icon: IcCheck, t: 'You both earn',      d: 'The moment they go Pro, ₹1,500 credit lands in your account too.' },
+          ].map(({ n, Icon, t, d }) => (
+            <div className="rp-step" key={n}>
+              <span className="rp-step-n">{String(n).padStart(2, '0')}</span>
+              <span className="rp-step-ico"><Icon width="17" height="17" /></span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <span className="rp-step-t">{t}</span>
+                <span className="rp-step-d">{d}</span>
               </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ds-text)' }}>@{r.username}</div>
-                <div style={{ fontSize: 11, color: 'var(--ds-text-sec)', marginTop: 1 }}>Joined {r.joined_at}</div>
-              </div>
-              <span style={{
-                fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 999,
-                background: r.is_active ? 'rgba(29,158,117,0.12)' : 'var(--ds-surface-2)',
-                border: `1px solid ${r.is_active ? 'rgba(29,158,117,0.3)' : 'var(--ds-border)'}`,
-                color: r.is_active ? 'var(--ds-green)' : 'var(--ds-text-sec)',
-              }}>
-                {r.is_active ? '● Active' : '○ Signed up'}
-              </span>
             </div>
           ))}
         </div>
-      )}
+      </section>
 
-      {info?.total_referred === 0 && info?.code && (
-        <div className="gn-reveal" style={{
-          background: 'var(--ds-surface)', border: '1px solid var(--ds-border)',
-          borderRadius: 12, padding: '40px 28px', textAlign: 'center',
-        }}>
-          <div style={{ fontSize: 32, marginBottom: 12 }}>🤝</div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ds-text)', marginBottom: 6 }}>No one has used your code yet</div>
-          <div style={{ fontSize: 13, color: 'var(--ds-text-sec)' }}>Share your link above to invite your first trader</div>
+      {/* ── Milestone tiers ── */}
+      <section className="rp-block">
+        <div className="rp-block-hd">
+          <span className="rp-block-l">Milestone rewards</span>
+          <span className="rp-block-meta">{proCount} of {maxTier} active referrals</span>
+          <span className="rp-block-rule" />
         </div>
-      )}
+        <div className="rp-tier-track">
+          <div className="rp-tier-line"><div className="rp-tier-fill" style={{ width: tierPct + '%' }} /></div>
+          <div className="rp-tier-grid">
+            {TIERS.map(t => {
+              const reached = proCount >= t.count
+              const isNext  = !reached && TIERS.find(x => proCount < x.count)?.count === t.count
+              return (
+                <div className={`rp-tier${reached ? ' reached' : ''}${isNext ? ' next' : ''}`} key={t.count}>
+                  <div className="rp-tier-node">{reached ? <IcCheck width="14" height="14" /> : t.count}</div>
+                  <span className="rp-tier-name">{t.label}</span>
+                  <span className="rp-tier-reward">{t.reward}</span>
+                  <span className="rp-tier-bonus">{t.bonus}</span>
+                  <span className="rp-tier-need">
+                    {reached ? 'Unlocked' : isNext ? `${t.count - proCount} more to go` : `${t.count} referrals`}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
 
-      <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+      {/* ── Referral list ── */}
+      <section className="rp-block">
+        <div className="rp-block-hd">
+          <span className="rp-block-l">Your referrals</span>
+          <div className="rp-fseg">
+            {['All', 'Active', 'Joined'].map(v => (
+              <button key={v} className={`rp-fchip${v === filter ? ' on' : ''}`} onClick={() => setFilter(v)}>
+                {v}<span className="rp-fchip-n"> {counts[v] ?? 0}</span>
+              </button>
+            ))}
+          </div>
+          <span className="rp-block-rule" />
+        </div>
+
+        {referrals.length === 0 ? (
+          <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--ds-text-muted)', fontSize: 13, border: '1px dashed var(--ds-border)', borderRadius: 12 }}>
+            No referrals yet — share your link to get started.
+          </div>
+        ) : (
+          <>
+            <div className="rp-table">
+              <div className="rp-row rp-head">
+                <span>Trader</span><span>Joined</span><span>Status</span><span className="rp-r">Reward</span>
+              </div>
+              {filtered.map((r, i) => (
+                <div className="rp-row" key={i}>
+                  <div className="rp-who">
+                    <span className="rp-av">{initials(r.username)}</span>
+                    <div className="rp-nm">
+                      <span className="rp-name">{r.username}</span>
+                      <span className="rp-handle">@{r.username}</span>
+                    </div>
+                  </div>
+                  <span className="rp-date">{r.joined_at}</span>
+                  <span className={`rp-badge ${r.is_active ? 'active' : 'joined'}`}>
+                    {r.is_active && <IcCheck width="11" height="11" />}
+                    {r.is_active ? 'Active' : 'Joined'}
+                  </span>
+                  <span className={`rp-reward ${r.is_active ? 'good' : 'muted'}`}>
+                    {r.is_active ? '+₹1,500' : '—'}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="rp-foot">
+              <span className="rp-foot-note">Rewards are credited automatically when a referral goes Pro.</span>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Change code (if already set) */}
+      {code && (
+        <section className="rp-block">
+          <div className="rp-block-hd">
+            <span className="rp-block-l">Change your code</span>
+            <span className="rp-block-rule" />
+          </div>
+          <div className="rp-code-editor">
+            <div className="rp-code-input-row">
+              <input className="rp-code-input" value={codeInput}
+                onChange={e => { setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '')); setCodeErr('') }}
+                maxLength={20}
+                onKeyDown={e => e.key === 'Enter' && saveCode()} />
+              <button className="rp-code-save" onClick={saveCode}
+                disabled={codeSaving || !codeInput.trim() || codeInput === code}>
+                {codeSaving ? 'Saving…' : 'Update'}
+              </button>
+            </div>
+            {codeErr && <span style={{ fontSize: 12, color: 'var(--ds-red,#e05454)' }}>{codeErr}</span>}
+            <span className="rp-code-hint">Changing your code will break old links.</span>
+          </div>
+        </section>
+      )}
     </div>
   )
 }
