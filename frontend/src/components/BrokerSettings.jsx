@@ -4,15 +4,34 @@ import api from '../api.js'
 /* ── Broker config ──────────────────────────────────────────────── */
 const BROKERS = [
   {
+    id: 'delta_exchange',
+    name: 'Delta Exchange',
+    accent: '#F7931A',
+    fields: [
+      {
+        key: 'api_key',
+        label: 'Your key',
+        type: 'text',
+        hint: 'Find this in Delta Exchange → Settings → Keys',
+      },
+      {
+        key: 'api_secret',
+        label: 'Your secret',
+        type: 'password',
+        hint: 'Same page — copy the secret and paste it here',
+      },
+    ],
+  },
+  {
     id: 'upstox',
     name: 'Upstox',
     accent: '#6B4FBB',
     fields: [
       {
         key: 'access_token',
-        label: 'Access Token',
+        label: 'Your access code',
         type: 'password',
-        hint: 'Generate from Upstox Developer Console → My Apps',
+        hint: 'Go to Upstox Developer Console → My Apps to get this',
       },
     ],
   },
@@ -23,15 +42,15 @@ const BROKERS = [
     fields: [
       {
         key: 'client_id',
-        label: 'Client ID',
+        label: 'Your client number',
         type: 'text',
-        hint: 'Your Dhan Client ID (numeric)',
+        hint: 'Your Dhan account number (numeric)',
       },
       {
         key: 'access_token',
-        label: 'Access Token',
+        label: 'Your access code',
         type: 'password',
-        hint: 'From Dhan → Algo Trading → Enable API',
+        hint: 'Go to Dhan → Algo Trading → Enable to get this',
       },
     ],
   },
@@ -42,40 +61,21 @@ const BROKERS = [
     fields: [
       {
         key: 'api_key',
-        label: 'API Key',
+        label: 'Your key',
         type: 'text',
-        hint: 'From SmartAPI → My Apps',
+        hint: 'Go to SmartAPI → My Apps to get this',
       },
       {
         key: 'client_code',
-        label: 'Client Code',
+        label: 'Your client code',
         type: 'text',
-        hint: 'Your Angel One client code',
+        hint: 'Your Angel One login ID',
       },
       {
         key: 'jwt_token',
-        label: 'JWT Token',
+        label: 'Your access code',
         type: 'password',
-        hint: 'Generate from SmartAPI → Generate Token',
-      },
-    ],
-  },
-  {
-    id: 'delta_exchange',
-    name: 'Delta Exchange',
-    accent: '#F7931A',
-    fields: [
-      {
-        key: 'api_key',
-        label: 'API Key',
-        type: 'text',
-        hint: 'From Delta Exchange → Settings → API Keys',
-      },
-      {
-        key: 'api_secret',
-        label: 'API Secret',
-        type: 'password',
-        hint: 'From Delta Exchange → Settings → API Keys',
+        hint: 'Go to SmartAPI → Generate Token to get this',
       },
     ],
   },
@@ -639,7 +639,7 @@ export default function BrokerSettings({ onClose }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Connected Brokers"
+        aria-label="Import your trades automatically"
         style={{
           position: 'fixed',
           top: '50%',
@@ -692,7 +692,7 @@ export default function BrokerSettings({ onClose }) {
                 letterSpacing: '-0.2px',
               }}
             >
-              Connected Brokers
+              Import your trades automatically
             </span>
             {!loading && (
               <span
@@ -781,8 +781,7 @@ export default function BrokerSettings({ onClose }) {
                   lineHeight: 1.5,
                 }}
               >
-                Connect your broker accounts to auto-import trades. Credentials are stored
-                encrypted and never shared.
+                Choose your broker below to have your trades imported automatically. Your details are stored securely and never shared.
               </p>
               {BROKERS.map(broker => (
                 <BrokerCard
