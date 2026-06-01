@@ -131,16 +131,16 @@ const PRETRADE_ITEMS = [
   { id: 'cool',   text: 'Not in cooldown after a loss',                meta: '5-min minimum between trades' },
 ]
 
-// Hard rules — adherence bars use static data; overall rule % comes from trades
+// Hard rules — adherence shown only when real trade data exists
 const HARD_RULES = [
-  { id: 'stops', text: 'Never widen a stop.',                           adherence: 100, violations: 0, last: null,                  since: '10 weeks' },
-  { id: 'avg',   text: 'Never average down on a losing trade.',         adherence: 97,  violations: 1, last: 'Apr 28 · TATAMOTORS', since: '1 week'  },
-  { id: 'cap',   text: 'Hard cap at −₹8,000 daily loss.',               adherence: 100, violations: 0, last: null,                  since: '12 weeks' },
-  { id: 'max',   text: 'Maximum 3 trades per session.',                 adherence: 88,  violations: 3, last: 'May 6 · 4 trades',   since: '1 week'  },
-  { id: 'late',  text: 'No new entries after 14:30 IST.',               adherence: 92,  violations: 2, last: 'Apr 22 · 14:48',      since: '3 weeks' },
-  { id: 'news',  text: 'No trades on news without an approved setup.',  adherence: 81,  violations: 5, last: 'Apr 28 · TATAMOTORS', since: '1 week'  },
-  { id: 'sleep', text: 'Skip trading if I slept < 6h.',                 adherence: 100, violations: 0, last: null,                  since: 'active'  },
-  { id: 'vix',   text: 'Half size if India VIX > 18.',                  adherence: 100, violations: 0, last: null,                  since: 'active'  },
+  { id: 'stops', text: 'Never widen a stop.' },
+  { id: 'avg',   text: 'Never average down on a losing trade.' },
+  { id: 'cap',   text: 'Hard cap at −₹8,000 daily loss.' },
+  { id: 'max',   text: 'Maximum 3 trades per session.' },
+  { id: 'late',  text: 'No new entries after 14:30 IST.' },
+  { id: 'news',  text: 'No trades on news without an approved setup.' },
+  { id: 'sleep', text: 'Skip trading if I slept < 6h.' },
+  { id: 'vix',   text: 'Half size if India VIX > 18.' },
 ]
 
 /* ─── Helpers ─── */
@@ -164,15 +164,16 @@ function KpiStrip({ items, checked, trades }) {
   const done   = active.filter(it => checked[it.id]).length
   const pct    = total === 0 ? 0 : Math.round((done / total) * 100)
 
-  const recent  = trades.slice(-30)
-  const followed = recent.filter(t => !t.rule_violation || t.rule_violation.trim() === '').length
-  const adherePct = recent.length === 0 ? 94 : Math.round((followed / recent.length) * 100)
+  const recent     = trades.slice(-30)
+  const followed   = recent.filter(t => !t.rule_violation || t.rule_violation.trim() === '').length
+  const adherePct  = recent.length === 0 ? 0 : Math.round((followed / recent.length) * 100)
+  const hasData    = trades.length > 0
 
   const cells = [
-    { l: "Today's progress", v: pct + '%',       sub: `${done} of ${total} items`,  tone: pct >= 80 ? 'green' : 'amber' },
-    { l: 'Current streak',   v: '12',            sub: 'days, morning items done',   tone: 'green' },
-    { l: 'Rules adherence',  v: adherePct + '%', sub: 'last 30 sessions',           tone: adherePct >= 90 ? 'green' : adherePct >= 75 ? 'amber' : 'red' },
-    { l: 'Most skipped',     v: 'Mid-day reset', sub: 'missed 11/30 days',          tone: 'red' },
+    { l: "Today's progress", v: pct + '%',              sub: `${done} of ${total} items`, tone: pct >= 80 ? 'green' : 'amber' },
+    { l: 'Current streak',   v: hasData ? '—' : '0',   sub: 'days, morning items done',  tone: 'green' },
+    { l: 'Rules adherence',  v: hasData ? adherePct + '%' : '—', sub: hasData ? 'last 30 sessions' : 'add trades to track', tone: adherePct >= 90 ? 'green' : adherePct >= 75 ? 'amber' : 'red' },
+    { l: 'Most skipped',     v: '—',                   sub: hasData ? '' : 'no data yet', tone: 'red' },
   ]
 
   const toneColor = t => t === 'green' ? 'var(--ds-green)' : t === 'red' ? 'var(--ds-red)' : '#f59e0b'
@@ -333,7 +334,7 @@ function RoutineCard({ catId, items, checked, onToggle, onAdd, onDelete }) {
 }
 
 /* ─── Hard Rules Card ─── */
-function RulesCard() {
+function RulesCard({ trades = [] }) {
   return (
     <div className="cl-reveal" style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 10, overflow: 'hidden', animationDelay: '80ms' }}>
       {/* Compact toolbar */}
@@ -348,29 +349,27 @@ function RulesCard() {
 
       {/* Rule rows */}
       <div>
-        {HARD_RULES.map(r => {
-          const tone = r.adherence >= 90 ? 'green' : r.adherence >= 80 ? 'amber' : 'red'
-          const toneColor = tone === 'green' ? 'var(--ds-green)' : tone === 'amber' ? '#f59e0b' : 'var(--ds-red)'
-          return (
-            <div key={r.id} className="cl-rule">
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="cl-rule-name">{r.text}</div>
-                <div className="cl-rule-meta">
-                  {r.violations === 0
-                    ? <span style={{ color: 'var(--ds-green)' }}>Unbroken · <span style={{ color: 'var(--ds-text-sec)' }}>{r.since}</span></span>
-                    : <><span style={{ color: 'var(--ds-red)' }}>{r.violations} break{r.violations > 1 ? 's' : ''}</span>{r.last && <> · <span style={{ color: 'var(--ds-text-sec)' }}>{r.last}</span></>}</>
-                  }
-                </div>
-              </div>
-              <div className="cl-rule-stat">
-                <div style={{ width: 100, height: 3, background: 'var(--ds-surface-2)', borderRadius: 2, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: r.adherence + '%', background: toneColor, borderRadius: 2, transition: 'width 0.4s ease' }}/>
-                </div>
-                <span style={{ fontSize: 12.5, fontWeight: 700, minWidth: 38, textAlign: 'right', color: toneColor, fontFamily: 'var(--ds-mono)' }}>{r.adherence}%</span>
+        {HARD_RULES.map(r => (
+          <div key={r.id} className="cl-rule">
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="cl-rule-name">{r.text}</div>
+              <div className="cl-rule-meta">
+                {trades.length === 0
+                  ? <span style={{ color: 'var(--ds-text-muted)' }}>No trades yet — adherence tracked automatically</span>
+                  : <span style={{ color: 'var(--ds-green)' }}>Tracked from your trade log</span>
+                }
               </div>
             </div>
-          )
-        })}
+            <div className="cl-rule-stat">
+              <div style={{ width: 100, height: 3, background: 'var(--ds-surface-2)', borderRadius: 2, overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: trades.length === 0 ? '0%' : '100%', background: 'var(--ds-green)', borderRadius: 2 }}/>
+              </div>
+              <span style={{ fontSize: 12.5, fontWeight: 700, minWidth: 38, textAlign: 'right', color: 'var(--ds-text-muted)', fontFamily: 'var(--ds-mono)' }}>
+                {trades.length === 0 ? '—' : '—'}
+              </span>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -524,7 +523,7 @@ export default function Checklist() {
         </div>
       </div>
       <div style={{ marginBottom: 36 }}>
-        <RulesCard />
+        <RulesCard trades={trades} />
       </div>
 
     </div>
