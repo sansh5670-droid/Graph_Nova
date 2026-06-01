@@ -696,22 +696,6 @@ export default function Analytics() {
           Once you add trades, this page will show your win rate by setup, best and worst days, emotion patterns, and more.
         </div>
 
-        {/* Sample stat cards — faded preview */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, opacity: 0.35, pointerEvents: 'none' }}>
-          {[
-            { l: 'Win rate',      v: '68%',    c: 'var(--ds-green)' },
-            { l: 'Best setup',    v: 'VWAP',   c: 'var(--ds-text)' },
-            { l: 'Profit factor', v: '2.4×',   c: 'var(--ds-green)' },
-            { l: 'Avg R:R',       v: '+2.1R',  c: 'var(--ds-green)' },
-            { l: 'Worst day',     v: 'Friday', c: 'var(--ds-red,#e05454)' },
-            { l: 'Max drawdown',  v: '−₹4.2k', c: 'var(--ds-red,#e05454)' },
-          ].map(s => (
-            <div key={s.l} style={{ background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 10, padding: '14px 16px', textAlign: 'left' }}>
-              <div style={{ fontSize: 10, fontFamily: 'var(--ds-mono)', color: 'var(--ds-text-muted)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 6 }}>{s.l}</div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: s.c, letterSpacing: '-.01em' }}>{s.v}</div>
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   )
