@@ -206,7 +206,7 @@ function RoutineCard({ catId, items, checked, onToggle, onAdd, onDelete }) {
   const total        = displayItems.length
   const pct          = total ? Math.round((done / total) * 100) : 0
   const [status, statusLabel] = statusOf(catId, done, total)
-  const locked  = status === 'locked' || status === 'standby' || status === 'template'
+  const locked  = status === 'template'   // only template items are non-interactive
   const RIcon   = ROUTINE_ICONS[catId] || SunIcon
 
   // Auto-open the card that is active right now; everything else collapsed
@@ -412,6 +412,10 @@ export default function Checklist() {
   }
 
   const seedDefaults = async () => {
+    // Guard: never seed if items already exist
+    const current = await api.get('/checklist').then(r => r.data).catch(() => [])
+    if (current.length > 0) { await loadItems(); return }
+
     const defaults = {
       pre: [
         ['Skim overnight news & sectoral movers',  '5 min · Money Control · Bloomberg'],
