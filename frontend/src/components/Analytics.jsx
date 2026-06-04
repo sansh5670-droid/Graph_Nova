@@ -377,31 +377,79 @@ function BarRows({ rows }) {
 }
 
 /* ─────────────────────── ColumnChart ─────────────────────── */
-function ColumnChart({ data, height = 200 }) {
-  const max    = Math.max(1, ...data.map(d => Math.abs(d.value)))
-  const hasNeg = data.some(d => d.value < 0)
-  const halfH  = hasNeg ? height / 2 : height
-  const tt = useTooltip()
+function ColumnChart({ data }) {
+  const tt      = useTooltip()
+  const max     = Math.max(1, ...data.map(d => Math.abs(d.value)))
+  const hasNeg  = data.some(d => d.value < 0)
+  const bestVal = Math.max(...data.map(d => d.value))
+
+  const VAL_H    = 22   // top zone: value label above positive bars
+  const LABEL_H  = 32   // bottom zone: day name + trade count
+  const barAreaH = 180
+  const totalH   = VAL_H + barAreaH + LABEL_H
+
+  // Baseline (top px from start of bar area)
+  const baselineTop = hasNeg ? barAreaH / 2 : barAreaH
+  // Max a bar can grow in one direction
+  const maxBarH = hasNeg ? barAreaH / 2 : barAreaH
 
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'stretch', gap: 8, height, position: 'relative' }}>
-        {hasNeg && (
-          <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 1, background: 'var(--ds-border)', zIndex: 0 }} />
-        )}
+      <div style={{ display: 'flex', gap: 6 }}>
         {data.map((d, i) => {
-          const isNeg = d.value < 0
-          const bH    = (Math.abs(d.value) / max) * halfH
-          const color = d.value === 0 ? 'var(--ds-text-dim)' : isNeg ? 'var(--ds-red)' : 'var(--ds-green)'
+          const isNeg  = d.value < 0
+          const isBest = !isNeg && d.value === bestVal && d.value > 0
+          const bH     = d.value === 0 ? 2 : Math.max(4, (Math.abs(d.value) / max) * maxBarH)
+          const color  = d.value === 0 ? 'var(--ds-border)' : isNeg ? 'var(--ds-red)' : 'var(--ds-green)'
+          const bg     = isNeg
+            ? `linear-gradient(180deg, ${color}cc 0%, ${color}44 100%)`
+            : `linear-gradient(0deg,   ${color}ee 0%, ${color}77 100%)`
+
           return (
-            <div key={d.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: hasNeg ? 'center' : 'flex-end', gap: 6, position: 'relative', zIndex: 1 }}>
-              <div style={{ flex: 1, display: 'flex', alignItems: hasNeg ? (isNeg ? 'flex-start' : 'flex-end') : 'flex-end', width: '100%' }}>
-                <div className="an-grow-h" style={{
-                  width: '100%', height: bH || 2, background: color,
-                  opacity: d.value === 0 ? 0.3 : 1, borderRadius: 3,
-                  animationDelay: `${i * 35}ms`, cursor: 'pointer',
-                }}
-                  onMouseEnter={(e) => {
+            <div key={d.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+
+              {/* Value label — positive bars only */}
+              <div style={{ height: VAL_H, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 4 }}>
+                {!isNeg && d.value !== 0 && (
+                  <span style={{
+                    fontSize: 10, fontWeight: 700, fontFamily: 'var(--ds-mono)',
+                    color: isBest ? color : 'var(--ds-text-sec)',
+                    whiteSpace: 'nowrap', letterSpacing: '-.01em',
+                  }}>
+                    {compactINR(d.value)}
+                  </span>
+                )}
+              </div>
+
+              {/* Bar area */}
+              <div style={{ height: barAreaH, width: '100%', position: 'relative' }}>
+
+                {/* Baseline */}
+                <div style={{
+                  position: 'absolute', left: 0, right: 0,
+                  top: baselineTop, height: 1,
+                  background: 'var(--ds-border)', zIndex: 0,
+                }} />
+
+                {/* Bar */}
+                <div
+                  className="an-grow-h"
+                  style={{
+                    position: 'absolute',
+                    left: '12%', right: '12%',
+                    ...(isNeg
+                      ? { top: baselineTop, height: bH, borderRadius: '0 0 6px 6px' }
+                      : { bottom: barAreaH - baselineTop, height: bH, borderRadius: '6px 6px 0 0' }
+                    ),
+                    background: bg,
+                    boxShadow: isBest ? `0 0 10px ${color}44` : 'none',
+                    animationDelay: `${i * 45}ms`,
+                    cursor: 'pointer',
+                    zIndex: 1,
+                    transition: 'filter .12s',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.filter = 'brightness(1.2)'
                     const r = e.currentTarget.getBoundingClientRect()
                     tt.show(r.left + r.width / 2, r.top, <>
                       <span className="an-tt-l">{d.label}</span>
@@ -409,10 +457,34 @@ function ColumnChart({ data, height = 200 }) {
                       {d.meta && <div style={{ color: 'var(--ds-text-sec)' }}>{d.meta}</div>}
                     </>)
                   }}
-                  onMouseLeave={tt.hide}
+                  onMouseLeave={e => { e.currentTarget.style.filter = 'none'; tt.hide() }}
                 />
+
+                {/* Negative value label — shown below the bar */}
+                {isNeg && d.value !== 0 && (
+                  <div style={{
+                    position: 'absolute', top: baselineTop + bH + 4,
+                    left: 0, right: 0, display: 'flex', justifyContent: 'center',
+                  }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, fontFamily: 'var(--ds-mono)', color, whiteSpace: 'nowrap' }}>
+                      {compactINR(d.value)}
+                    </span>
+                  </div>
+                )}
               </div>
-              <span style={{ fontSize: 11, color: 'var(--ds-text-sec)', fontFamily: 'var(--ds-mono)' }}>{d.label}</span>
+
+              {/* Day label + trade count */}
+              <div style={{ height: LABEL_H, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, paddingTop: 6 }}>
+                <span style={{
+                  fontSize: 12, fontWeight: isBest ? 600 : 500,
+                  color: isBest ? 'var(--ds-text)' : 'var(--ds-text-sec)',
+                  fontFamily: 'var(--ds-mono)',
+                }}>{d.label}</span>
+                {d.meta && (
+                  <span style={{ fontSize: 9.5, color: 'var(--ds-text-muted)', fontFamily: 'var(--ds-mono)' }}>{d.meta}</span>
+                )}
+              </div>
+
             </div>
           )
         })}
@@ -820,20 +892,42 @@ export default function Analytics() {
       {/* ── Timing tab ─────────────────────────────────────── */}
       {tab === 'timing' && (
         <div className="an-reveal">
-          <div className="an-two-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          <Card
+            eyebrow="Day of week"
+            title="P&L by day of week"
+            sub="NSE trading days"
+            insight={showInsights && bestDow && worstDow ? (
+              `<strong>${bestDow.label}</strong> is your best day (${signedINR(Math.round(bestDow.value))}). ` +
+              `<span class="bad"><strong>${worstDow.label}</strong> is a recurring drag at ${signedINR(Math.round(worstDow.value))}</span>.`
+            ) : null}
+          >
+            <ColumnChart data={dows} />
+          </Card>
+        </div>
+      )}
+
+      {/* ── Mindset tab ────────────────────────────────────── */}
+      {tab === 'mindset' && (
+        <div className="an-reveal">
+          <div style={{ display: 'grid', gridTemplateColumns: emos.length > 0 ? '1fr 1fr' : '1fr', gap: 16 }}>
             <Card
-              eyebrow="Day of week"
-              title="P&L by day of week"
-              sub="NSE trading days"
-              insight={showInsights && bestDow && worstDow ? (
-                `<strong>${bestDow.label}</strong> is your best day (${signedINR(Math.round(bestDow.value))}). ` +
-                `<span class="bad"><strong>${worstDow.label}</strong> is a recurring drag at ${signedINR(Math.round(worstDow.value))}</span>.`
+              eyebrow="Rule adherence"
+              title="Rule adherence vs P&L"
+              sub="Each dot is a closed trade · bar shows group average"
+              insight={showInsights ? (
+                goodTrades.length && badTrades.length ? (
+                  `Trades with rules followed average <strong>${signedINR(Math.round(avgPnlGood))}</strong>. ` +
+                  `Breaking rules averages <span class="bad"><strong>${signedINR(Math.round(avgPnlBad))}</strong></span>. ` +
+                  `The system works when you actually run it.`
+                ) : (
+                  `Log whether you followed your rules when tracking trades to see this analysis fill in.`
+                )
               ) : null}
             >
-              <ColumnChart data={dows} />
+              <RulesScatter trades={filtered} />
             </Card>
 
-            {emos.length > 0 ? (
+            {emos.length > 0 && (
               <Card
                 eyebrow="Emotion"
                 title="P&L by self-reported emotion"
@@ -845,34 +939,8 @@ export default function Analytics() {
               >
                 <BarRows rows={emos.map(e => ({ label: e.label, value: e.value, sub: e.sub }))} />
               </Card>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ds-text-sec)', fontSize: 13, background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', borderRadius: 10 }}>
-                Log emotions when entering trades to see this chart.
-              </div>
             )}
           </div>
-        </div>
-      )}
-
-      {/* ── Mindset tab ────────────────────────────────────── */}
-      {tab === 'mindset' && (
-        <div className="an-reveal">
-          <Card
-            eyebrow="Rule adherence"
-            title="Rule adherence vs P&L"
-            sub="Each dot is a closed trade · bar shows group average"
-            insight={showInsights ? (
-              goodTrades.length && badTrades.length ? (
-                `Trades with rules followed average <strong>${signedINR(Math.round(avgPnlGood))}</strong>. ` +
-                `Breaking rules averages <span class="bad"><strong>${signedINR(Math.round(avgPnlBad))}</strong></span>. ` +
-                `The system works when you actually run it.`
-              ) : (
-                `Log whether you followed your rules when tracking trades to see this analysis fill in.`
-              )
-            ) : null}
-          >
-            <RulesScatter trades={filtered} />
-          </Card>
         </div>
       )}
 
