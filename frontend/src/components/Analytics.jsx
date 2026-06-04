@@ -930,38 +930,23 @@ export default function Analytics() {
       {/* ── Mindset tab ────────────────────────────────────── */}
       {tab === 'mindset' && (
         <div className="an-reveal">
-          <div className="an-mob-stack" style={{ display: 'grid', gridTemplateColumns: emos.length > 0 ? '1fr 1fr' : '1fr', gap: 16 }}>
+          {emos.length > 0 ? (
             <Card
-              eyebrow="Rule adherence"
-              title="Rule adherence vs P&L"
-              sub="Each dot is a closed trade · bar shows group average"
-              insight={showInsights ? (
-                goodTrades.length && badTrades.length ? (
-                  `Trades with rules followed average <strong>${signedINR(Math.round(avgPnlGood))}</strong>. ` +
-                  `Breaking rules averages <span class="bad"><strong>${signedINR(Math.round(avgPnlBad))}</strong></span>. ` +
-                  `The system works when you actually run it.`
-                ) : (
-                  `Log whether you followed your rules when tracking trades to see this analysis fill in.`
-                )
+              eyebrow="Emotion"
+              title="P&L by self-reported emotion"
+              sub="Logged at trade entry"
+              insight={showInsights && worstEmo ? (
+                `Patient and disciplined states pay. ` +
+                `<span class="bad"><strong>${worstEmo.label}</strong> trades cost ${signedINR(Math.round(worstEmo.value))}</span> — that's your first rule: no trades when you log ${worstEmo.label}.`
               ) : null}
             >
-              <RulesScatter trades={filtered} />
+              <BarRows rows={emos.map(e => ({ label: e.label, value: e.value, sub: e.sub }))} />
             </Card>
-
-            {emos.length > 0 && (
-              <Card
-                eyebrow="Emotion"
-                title="P&L by self-reported emotion"
-                sub="Logged at trade entry"
-                insight={showInsights && worstEmo ? (
-                  `Patient and disciplined states pay. ` +
-                  `<span class="bad"><strong>${worstEmo.label}</strong> trades cost ${signedINR(Math.round(worstEmo.value))}</span> — that's your first rule: no trades when you log ${worstEmo.label}.`
-                ) : null}
-              >
-                <BarRows rows={emos.map(e => ({ label: e.label, value: e.value, sub: e.sub }))} />
-              </Card>
-            )}
-          </div>
+          ) : (
+            <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--ds-text-sec)', fontSize: 13 }}>
+              Log emotions when entering trades to see this analysis.
+            </div>
+          )}
         </div>
       )}
 
