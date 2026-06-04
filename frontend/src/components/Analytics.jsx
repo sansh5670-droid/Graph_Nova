@@ -843,9 +843,7 @@ export default function Analytics() {
           >
             <span className="an-tab-icon">{t.icon}</span>
             {t.label}
-            {t.id === 'setups'  && <span className="an-tab-badge">{setups.length}</span>}
-            {t.id === 'timing'  && <span className="an-tab-badge">{filtered.length}t</span>}
-            {t.id === 'mindset' && <span className="an-tab-badge">{goodTrades.length}✓</span>}
+            {t.id === 'setups' && setups.length > 0 && <span className="an-tab-badge">{setups.length}</span>}
           </button>
         ))}
       </div>
