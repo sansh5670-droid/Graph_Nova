@@ -14,7 +14,7 @@ function injectCss() {
     }
     @keyframes dc-fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
 
-    .dc-page { max-width: 520px; padding: 28px 0 64px; }
+    .dc-page { max-width: 520px; padding: 28px 28px 64px; }
 
     /* Header */
     .dc-h1  { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
