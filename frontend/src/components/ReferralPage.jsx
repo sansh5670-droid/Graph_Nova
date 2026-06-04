@@ -160,6 +160,23 @@ function injectCss() {
 
     /* Empty state */
     .dc-empty { padding: 48px 24px; text-align: center; border: 1px dashed var(--ds-border); border-radius: 12px; color: var(--ds-text-muted); font-size: 13px; }
+
+    /* ── Mobile ── */
+    @media(max-width:600px){
+      .dc-page { padding: 20px 16px 56px; }
+      .dc-h1 { font-size: 21px; }
+      .dc-code-val { font-size: 24px; }
+      .dc-copy-btn { font-size: 14px; padding: 12px; }
+      .dc-stat.hero .dc-stat-num { font-size: 32px; }
+      .dc-user { gap: 10px; padding: 11px 12px; }
+      .dc-user-av { width: 32px; height: 32px; font-size: 10px; }
+      .dc-inline-row { flex-direction: column; }
+      .dc-inline-row .dc-btn-primary { width: 100%; padding: 11px; }
+    }
+    @media(max-width:380px){
+      .dc-stats { grid-template-columns: 1fr; }
+      .dc-stat.hero { grid-column: auto; }
+    }
   `
   document.head.appendChild(s)
 }

@@ -54,6 +54,23 @@ const STYLE = `
   .an-tt { position:fixed; z-index:9999; pointer-events:none; background:var(--ds-surface); border:1px solid var(--ds-border); border-radius:7px; padding:8px 11px; font-size:12px; color:var(--ds-text-sec); white-space:nowrap; box-shadow:0 4px 20px rgba(0,0,0,.35); transform:translate(-50%,calc(-100% - 10px)); }
   .an-tt-l { display:block; font-weight:600; color:var(--ds-text); margin-bottom:4px; }
 
+  /* ── Mobile ───────────────────────────────────────────────── */
+  @media(max-width:680px){
+    .an-kpi { grid-template-columns: repeat(3,1fr) !important; }
+    .an-kpi-v { font-size:18px; }
+    .an-tabs { overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; flex-wrap:nowrap; }
+    .an-tabs::-webkit-scrollbar { display:none; }
+    .an-two-col { grid-template-columns:1fr !important; }
+    .an-mob-stack { grid-template-columns:1fr !important; }
+    .an-bar-wrap { max-width:100% !important; }
+    .an-header-row { flex-direction:column; gap:12px; }
+    .an-header-row > div:last-child { width:100%; overflow-x:auto; }
+    .an-seg { width:100%; justify-content:flex-start; }
+  }
+  @media(max-width:420px){
+    .an-kpi { grid-template-columns: repeat(2,1fr) !important; }
+  }
+
   /* BarRows */
   .an-barrows { display:flex; flex-direction:column; gap:9px; }
   .an-bar-row { display:grid; grid-template-columns:108px 1fr 84px; gap:12px; align-items:center; }
@@ -395,7 +412,7 @@ function ColumnChart({ data }) {
 
   return (
     <>
-      <div style={{ display: 'flex', gap: 6, maxWidth: 520, margin: '0 auto' }}>
+      <div className="an-bar-wrap" style={{ display: 'flex', gap: 6, maxWidth: 520, margin: '0 auto' }}>
         {data.map((d, i) => {
           const isNeg  = d.value < 0
           const isBest = !isNeg && d.value === bestVal && d.value > 0
@@ -913,7 +930,7 @@ export default function Analytics() {
       {/* ── Mindset tab ────────────────────────────────────── */}
       {tab === 'mindset' && (
         <div className="an-reveal">
-          <div style={{ display: 'grid', gridTemplateColumns: emos.length > 0 ? '1fr 1fr' : '1fr', gap: 16 }}>
+          <div className="an-mob-stack" style={{ display: 'grid', gridTemplateColumns: emos.length > 0 ? '1fr 1fr' : '1fr', gap: 16 }}>
             <Card
               eyebrow="Rule adherence"
               title="Rule adherence vs P&L"

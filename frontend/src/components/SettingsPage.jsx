@@ -71,6 +71,30 @@ function injectStStyles() {
     .st-help{font-size:11.5px;color:var(--ds-text-sec);}
     .st-help.ok{color:var(--ds-green);}
     .st-help.bad{color:var(--ds-red);}
+
+    /* ── Mobile ──────────────────────────────────────────────── */
+    @media(max-width:800px){
+      .st-layout{grid-template-columns:1fr!important;gap:16px!important;padding:16px 16px 48px!important;}
+      .st-subnav-outer{position:static!important;align-self:auto!important;}
+      .st-subnav-outer>.st-card:last-child{display:none;}
+      .st-subnav-inner{display:flex!important;flex-direction:row!important;overflow-x:auto;
+        padding:6px 6px!important;gap:2px;scrollbar-width:none;-ms-overflow-style:none;}
+      .st-subnav-inner::-webkit-scrollbar{display:none;}
+      .st-subnav-group-label{display:none!important;}
+      .st-subnav-group{display:contents;}
+      .st-subnav-link{white-space:nowrap;font-size:12px;padding:6px 10px;}
+      .st-subnav-link .st-nav-ic{display:none!important;}
+      .st-subnav-link.on::before{display:none!important;}
+      .st-row{flex-direction:column;gap:8px;}
+      .st-row-l{flex:none;padding-top:0;}
+      .st-seg{flex-wrap:wrap;}
+      .st-save-bar{margin:0 -16px -48px;padding:11px 16px;}
+    }
+    @media(max-width:480px){
+      .st-card-h{flex-direction:column;gap:10px;}
+      .st-card-body{padding:12px 16px 16px;}
+      .st-card-h{padding:12px 16px 10px;}
+    }
     .st-tbl{width:100%;border-collapse:collapse;}
     .st-tbl th,.st-tbl td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--ds-border);font-size:12.5px;}
     .st-tbl th{font-size:10.5px;font-weight:600;color:var(--ds-text-sec);text-transform:uppercase;letter-spacing:.08em;background:var(--ds-surface-2);}
@@ -210,12 +234,12 @@ const SUBNAV = [
 
 function SubNav({ active, onChange }) {
   return (
-    <div style={{ position: 'sticky', top: 16, alignSelf: 'start', display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="st-subnav-outer" style={{ position: 'sticky', top: 16, alignSelf: 'start', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="st-card" style={{ overflow: 'visible' }}>
-        <div style={{ padding: '4px 4px' }}>
+        <div className="st-subnav-inner" style={{ padding: '4px 4px' }}>
           {SUBNAV.map((g, gi) => (
-            <div key={g.group}>
-              <div style={{ fontSize: 9.5, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.14em', padding: gi === 0 ? '10px 10px 5px' : '14px 10px 5px', opacity: .7 }}>{g.group}</div>
+            <div key={g.group} className="st-subnav-group">
+              <div className="st-subnav-group-label" style={{ fontSize: 9.5, fontWeight: 600, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.14em', padding: gi === 0 ? '10px 10px 5px' : '14px 10px 5px', opacity: .7 }}>{g.group}</div>
               {g.items.map(it => (
                 <button key={it.id} className={'st-subnav-link' + (active === it.id ? ' on' : '')} onClick={() => onChange(it.id)}>
                   <span className="st-nav-ic" style={{ display: 'flex', color: 'inherit' }}><it.icon /></span>
@@ -1115,7 +1139,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="st-layout" style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 28, alignItems: 'start' }}>
+    <div className="st-layout" style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 28, alignItems: 'start', padding: '24px 28px 48px' }}>
       {toast && <Toast msg={toast.msg} type={toast.type} onDone={() => setToast(null)} />}
 
       <SubNav active={section} onChange={s => { setSection(s); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
