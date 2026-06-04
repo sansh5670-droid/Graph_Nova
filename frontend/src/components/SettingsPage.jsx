@@ -490,64 +490,37 @@ function SecuritySection({ isGoogle, username, email, curPwd, setCurPwd, newPwd,
 
 /* ══════════════════════════ SECTION: BILLING ══════════════════════════ */
 function BillingSection({ user }) {
+  const isPro = user?.plan === 'pro'
   return (
     <div>
-      <Card eyebrow="01 / Plan" title="GraphNova Pro" sub="Billed monthly. Cancel any time before the next renewal."
-        actions={<Badge variant="pro">Active</Badge>}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, background: 'var(--ds-border)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--ds-border)', marginBottom: 14 }}>
-          {[['Plan', 'Pro'], ['Price', '₹999 / mo'], ['Next charge', '12 Aug 2026'], ['Trades synced', '1,284 / ∞']].map(([l, v]) => (
+      <Card eyebrow="01 / Plan" title={isPro ? 'GraphNova Pro' : 'GraphNova Free'}
+        sub={isPro ? 'Billed monthly. Cancel any time before the next renewal.' : 'Upgrade to Pro for full access.'}
+        actions={<Badge variant={isPro ? 'pro' : 'muted'}>{isPro ? 'Active' : 'Free'}</Badge>}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1, background: 'var(--ds-border)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--ds-border)', marginBottom: 14 }}>
+          {[['Plan', isPro ? 'Pro' : 'Free'], ['Price', isPro ? '₹399 / mo' : '₹0 / mo']].map(([l, v]) => (
             <div key={l} style={{ background: 'var(--ds-surface)', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ fontSize: 10, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.08em', fontFamily: 'var(--ds-mono)' }}>{l}</span>
               <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-.01em' }}>{v}</span>
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className="st-btn">Change plan</button>
-          <div style={{ flex: 1 }} />
-          <button className="st-btn danger">Cancel subscription</button>
+        {!isPro && (
+          <button className="st-btn primary" onClick={() => window.location.href = '/pricing'}>
+            Upgrade to Pro — ₹399/mo
+          </button>
+        )}
+      </Card>
+
+      <Card eyebrow="02 / Payment method" title="Payments">
+        <div style={{ padding: '16px', color: 'var(--ds-text-sec)', fontSize: 13, background: 'var(--ds-surface-2)', borderRadius: 8 }}>
+          Payments are processed securely by Razorpay. No card details are stored on our servers.
         </div>
       </Card>
 
-      <Card eyebrow="02 / Payment method" title="Card on file">
-        <div className="st-conn-row">
-          <div style={{ width: 36, height: 36, borderRadius: 8, background: 'var(--ds-surface)', border: '1px solid var(--ds-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="22" height="14" viewBox="0 0 32 20"><circle cx="12" cy="10" r="7" fill="#EB001B" opacity=".85"/><circle cx="20" cy="10" r="7" fill="#F79E1B" opacity=".85"/></svg>
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 13, fontWeight: 500, fontFamily: 'var(--ds-mono)', letterSpacing: '.04em' }}>•••• •••• •••• 4831</div>
-            <div style={{ fontSize: 11.5, color: 'var(--ds-text-sec)', marginTop: 2 }}>Mastercard · expires 09/27</div>
-          </div>
-          <Badge variant="live"><Ic.Check /> Default</Badge>
-          <button className="st-btn ghost sm">Edit</button>
+      <Card eyebrow="03 / Invoices" title="Past charges" flush>
+        <div style={{ padding: '32px', textAlign: 'center', color: 'var(--ds-text-muted)', fontSize: 13 }}>
+          Invoice history will appear here after your first payment.
         </div>
-        <button className="st-btn" style={{ marginTop: 12 }}><Ic.Plus /> Add payment method</button>
-      </Card>
-
-      <Card eyebrow="03 / Invoices" title="Past charges"
-        actions={<button className="st-btn ghost sm"><Ic.Download /> Download all</button>}
-        flush>
-        <table className="st-tbl">
-          <thead>
-            <tr><th>Date</th><th>Description</th><th>Amount</th><th style={{ textAlign: 'right' }}></th></tr>
-          </thead>
-          <tbody>
-            {[
-              ['12 Jul 2026', 'GraphNova Pro · monthly', '₹999.00'],
-              ['12 Jun 2026', 'GraphNova Pro · monthly', '₹999.00'],
-              ['12 May 2026', 'GraphNova Pro · monthly', '₹999.00'],
-              ['12 Apr 2026', 'GraphNova Pro · monthly', '₹999.00'],
-              ['12 Mar 2026', 'GraphNova Pro · monthly', '₹999.00'],
-            ].map((r, i) => (
-              <tr key={i} className="st-tbl-row">
-                <td style={{ color: 'var(--ds-text-sec)', fontFamily: 'var(--ds-mono)', fontSize: 12 }}>{r[0]}</td>
-                <td>{r[1]}</td>
-                <td style={{ fontFamily: 'var(--ds-mono)' }}>{r[2]}</td>
-                <td style={{ textAlign: 'right' }}><button className="st-btn ghost sm"><Ic.Download /> PDF</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </Card>
     </div>
   )
@@ -702,14 +675,14 @@ function ConnectionsSection() {
   }
 
   const brokers = [
-    { id: 'zerodha', name: 'Zerodha Kite',        logo: 'Z', color: '#387ED1', status: 'connected', detail: 'Auto-syncing trades hourly · last sync 2 min ago',     account: 'ZX3819' },
-    { id: 'upstox',  name: 'Upstox Pro',           logo: 'U', color: '#7E22CE', status: 'connected', detail: 'Auto-syncing trades hourly · last sync 14 min ago',    account: 'UP-93481' },
-    { id: 'binance', name: 'Binance',              logo: 'B', color: '#F0B90B', status: 'needs_reauth', detail: 'Token expired on 12 May. Re-connect to resume sync.', account: 'binance@nova.in' },
-    { id: 'ibkr',    name: 'Interactive Brokers',  logo: 'IB', color: '#E11D48', status: 'disconnected', detail: 'Connect to import trades from your TWS account.' },
+    { id: 'delta_exchange', name: 'Delta Exchange', logo: 'D', color: '#F7931A', status: 'disconnected', detail: 'Direct connection — trades import automatically.' },
+    { id: 'upstox',         name: 'Upstox',         logo: 'U', color: '#6B4FBB', status: 'disconnected', detail: 'Direct connection — trades import automatically.' },
+    { id: 'dhan',           name: 'Dhan',            logo: 'D', color: '#00C2CB', status: 'disconnected', detail: 'Direct connection — trades import automatically.' },
+    { id: 'angel_one',      name: 'Angel One',       logo: 'A', color: '#E8601C', status: 'disconnected', detail: 'Direct connection — trades import automatically.' },
+    { id: 'zerodha',        name: 'Zerodha',         logo: 'Z', color: '#387ED1', status: 'disconnected', detail: 'Import via CSV in one click. Live sync coming soon.' },
   ]
   const tools = [
-    { id: 'tv',   name: 'TradingView alerts', logo: 'TV', color: '#2962FF', status: 'disconnected', detail: 'Push alerts to GraphNova as journal entries via webhook.' },
-    { id: 'gcal', name: 'Google Calendar',    logo: 'G',  color: '#34A853', status: 'connected',    detail: 'Earnings & macro events on your trade calendar.', account: 'user@gmail.com' },
+    { id: 'tv', name: 'TradingView alerts', logo: 'TV', color: '#2962FF', status: 'disconnected', detail: 'Push alerts to GraphNova as trade entries via webhook.' },
   ]
 
   const ConnRow = ({ c }) => (
