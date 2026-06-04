@@ -402,8 +402,8 @@ function ColumnChart({ data }) {
           const bH     = d.value === 0 ? 2 : Math.max(4, (Math.abs(d.value) / max) * maxBarH)
           const color  = d.value === 0 ? 'var(--ds-border)' : isNeg ? 'var(--ds-red)' : 'var(--ds-green)'
           const bg     = isNeg
-            ? `linear-gradient(180deg, ${color}cc 0%, ${color}44 100%)`
-            : `linear-gradient(0deg,   ${color}ee 0%, ${color}77 100%)`
+            ? 'linear-gradient(180deg, rgba(220,60,60,0.85) 0%, rgba(220,60,60,0.35) 100%)'
+            : 'linear-gradient(0deg,   rgba(29,158,117,0.95) 0%, rgba(29,158,117,0.55) 100%)'
 
           return (
             <div key={d.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -442,7 +442,7 @@ function ColumnChart({ data }) {
                       : { bottom: barAreaH - baselineTop, height: bH, borderRadius: '6px 6px 0 0' }
                     ),
                     background: bg,
-                    boxShadow: isBest ? `0 0 10px ${color}44` : 'none',
+                    boxShadow: isBest ? '0 0 12px rgba(29,158,117,0.35)' : 'none',
                     animationDelay: `${i * 45}ms`,
                     cursor: 'pointer',
                     zIndex: 1,
