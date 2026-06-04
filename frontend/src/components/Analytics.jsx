@@ -450,13 +450,17 @@ function ColumnChart({ data }) {
                   }}
                   onMouseEnter={e => {
                     e.currentTarget.style.filter = 'brightness(1.2)'
-                    const r = e.currentTarget.getBoundingClientRect()
-                    tt.show(r.left + r.width / 2, r.top, <>
+                    tt.show(e.clientX, e.clientY, <>
                       <span className="an-tt-l">{d.label}</span>
                       <div style={{ color }}>{signedINR(Math.round(d.value))}</div>
                       {d.meta && <div style={{ color: 'var(--ds-text-sec)' }}>{d.meta}</div>}
                     </>)
                   }}
+                  onMouseMove={e => tt.show(e.clientX, e.clientY, <>
+                    <span className="an-tt-l">{d.label}</span>
+                    <div style={{ color }}>{signedINR(Math.round(d.value))}</div>
+                    {d.meta && <div style={{ color: 'var(--ds-text-sec)' }}>{d.meta}</div>}
+                  </>)}
                   onMouseLeave={e => { e.currentTarget.style.filter = 'none'; tt.hide() }}
                 />
 
