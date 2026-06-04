@@ -188,32 +188,51 @@ function injectCss() {
 .sp-spacer { flex:1; }
 
 /* ── Edit modal ── */
-.sp-editmodal { width:100%; max-width:560px; background:var(--ds-surface); border:1px solid var(--ds-border);
+.sp-editmodal { width:100%; max-width:580px; background:var(--ds-surface); border:1px solid var(--ds-border);
   border-radius:14px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,0.6);
   animation:sp-popIn 0.26s cubic-bezier(.2,.7,.2,1); }
+.sp-em-hd { display:flex; align-items:center; justify-content:space-between; padding:18px 20px 16px;
+  border-bottom:1px solid var(--ds-border); }
+.sp-em-title { font-size:16px; font-weight:700; letter-spacing:-0.015em; }
+.sp-em-body { padding:0; max-height:74vh; overflow-y:auto; }
+.sp-em-body::-webkit-scrollbar { width:4px; }
+.sp-em-body::-webkit-scrollbar-track { background:transparent; }
+.sp-em-body::-webkit-scrollbar-thumb { background:var(--ds-border); border-radius:2px; }
+.sp-em-section { padding:18px 20px; display:flex; flex-direction:column; gap:14px; }
+.sp-em-section + .sp-em-section { border-top:1px solid var(--ds-border); }
+.sp-em-section-label { font-size:10px; font-weight:700; color:var(--ds-text-muted); text-transform:uppercase;
+  letter-spacing:0.14em; font-family:var(--ds-mono); margin-bottom:2px; }
+
 .sp-fld { display:flex; flex-direction:column; gap:6px; }
-.sp-fld-l { font-size:11px; font-weight:600; color:var(--ds-text-sec); text-transform:uppercase; letter-spacing:0.05em; }
-.sp-inp { width:100%; background:var(--ds-surface-2); border:1px solid var(--ds-border);
-  border-radius:7px; padding:8px 11px; font-size:13px; color:var(--ds-text); outline:none;
-  transition:border-color 0.15s; box-sizing:border-box; font-family:inherit; }
-.sp-inp:focus { border-color:var(--ds-green); }
-.sp-ta { resize:vertical; min-height:72px; line-height:1.5; }
-.sp-statusrow { display:flex; gap:8px; }
-.sp-statusbtn { flex:1; padding:8px; border-radius:7px; border:1px solid var(--ds-border);
-  background:var(--ds-surface-2); color:var(--ds-text-sec); font-size:12px; font-weight:600;
-  cursor:pointer; transition:all 0.12s; font-family:inherit; }
-.sp-statusbtn.active  { border-color:rgba(29,158,117,0.5); background:rgba(29,158,117,0.1); color:var(--ds-green); }
-.sp-statusbtn.testing { border-color:rgba(210,153,34,0.5); background:rgba(210,153,34,0.1); color:#d29922; }
-.sp-statusbtn.retired { border-color:var(--ds-border); background:var(--ds-surface); color:var(--ds-text-muted); }
+.sp-fld-l { font-size:11px; font-weight:600; color:var(--ds-text-sec); text-transform:uppercase; letter-spacing:0.06em; }
+.sp-inp { width:100%; background:var(--ds-surface-2); border:1px solid var(--ds-border-strong);
+  border-radius:8px; padding:9px 12px; font-size:13.5px; color:var(--ds-text); outline:none;
+  transition:border-color 0.15s, box-shadow 0.15s; box-sizing:border-box; font-family:inherit; }
+.sp-inp:focus { border-color:var(--ds-green); box-shadow:0 0 0 3px rgba(29,158,117,0.1); }
+.sp-inp.error { border-color:var(--ds-red,#e05454); box-shadow:0 0 0 3px rgba(224,84,84,0.1); }
+.sp-inp::placeholder { color:var(--ds-text-muted); }
+.sp-ta { resize:vertical; min-height:88px; line-height:1.6; }
+.sp-statusrow { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.sp-statusbtn { padding:9px 8px; border-radius:8px; border:1px solid var(--ds-border);
+  background:var(--ds-surface-2); color:var(--ds-text-muted); font-size:13px; font-weight:600;
+  cursor:pointer; transition:all 0.14s; font-family:inherit; position:relative; }
+.sp-statusbtn:hover { color:var(--ds-text); border-color:var(--ds-border-strong); }
+.sp-statusbtn.active  { border-color:rgba(29,158,117,0.6); background:rgba(29,158,117,0.1); color:var(--ds-green); box-shadow:0 0 0 1px rgba(29,158,117,0.25); }
+.sp-statusbtn.testing { border-color:rgba(210,153,34,0.6); background:rgba(210,153,34,0.1); color:#d29922; box-shadow:0 0 0 1px rgba(210,153,34,0.25); }
+.sp-statusbtn.retired { border-color:var(--ds-border-strong); background:var(--ds-surface); color:var(--ds-text-sec); }
 .sp-tarow { display:flex; gap:8px; }
-.sp-ta-add { padding:7px 12px; background:var(--ds-surface-2); border:1px solid var(--ds-border);
-  border-radius:6px; color:var(--ds-text-sec); font-size:12px; cursor:pointer; white-space:nowrap; font-family:inherit; }
-.sp-ta-add:hover { color:var(--ds-text); }
-.sp-list-item { display:flex; align-items:center; gap:8px; padding:6px 10px;
-  background:var(--ds-surface-2); border:1px solid var(--ds-border); border-radius:6px; font-size:12.5px; }
-.sp-list-rm { margin-left:auto; width:20px; height:20px; border:none; background:transparent;
-  color:var(--ds-text-muted); cursor:pointer; border-radius:4px; display:grid; place-items:center; font-size:14px; }
-.sp-list-rm:hover { background:var(--ds-surface); color:var(--ds-text); }
+.sp-ta-add { padding:9px 14px; background:var(--ds-green); border:none;
+  border-radius:8px; color:#fff; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; font-family:inherit; transition:filter 0.12s; }
+.sp-ta-add:hover { filter:brightness(1.1); }
+.sp-list-item { display:flex; align-items:center; gap:10px; padding:8px 12px;
+  background:var(--ds-surface-2); border:1px solid var(--ds-border); border-radius:8px; font-size:13px; }
+.sp-list-dot { width:6px; height:6px; border-radius:50%; background:var(--ds-green); flex:none; }
+.sp-list-dot.exit { background:#5aabdd; }
+.sp-list-rm { margin-left:auto; width:22px; height:22px; border:none; background:transparent;
+  color:var(--ds-text-muted); cursor:pointer; border-radius:5px; display:grid; place-items:center;
+  font-size:15px; transition:all 0.12s; }
+.sp-list-rm:hover { background:rgba(224,84,84,0.1); color:var(--ds-red,#e05454); }
+.sp-err-msg { font-size:12px; color:var(--ds-red,#e05454); padding:0 20px 14px; }
 `
   document.head.appendChild(el)
 }
@@ -558,136 +577,194 @@ function EditModal({ strategy, onClose, onSaved }) {
       avoid: pb.avoid || '',
     },
   })
-  const [saving, setSaving] = useState(false)
-  const [newEntry, setNewEntry] = useState('')
-  const [newExit, setNewExit]   = useState('')
-  const [newCond, setNewCond]   = useState('')
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
-  const setPb = (k, v) => setForm(f => ({ ...f, playbook: { ...f.playbook, [k]: v } }))
+  const [saving,    setSaving]    = useState(false)
+  const [saveErr,   setSaveErr]   = useState('')
+  const [nameErr,   setNameErr]   = useState(false)
+  const [newEntry,  setNewEntry]  = useState('')
+  const [newExit,   setNewExit]   = useState('')
+  const [newCond,   setNewCond]   = useState('')
+
+  const set    = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const setPb  = (k, v) => setForm(f => ({ ...f, playbook: { ...f.playbook, [k]: v } }))
   const setRisk = (k, v) => setForm(f => ({ ...f, playbook: { ...f.playbook, risk: { ...f.playbook.risk, [k]: v } } }))
 
-  const addItem = (key, val, setVal) => {
-    if (!val.trim()) return
-    setPb(key, [...(form.playbook[key] || []), val.trim()])
-    setVal('')
-  }
+  const addItem    = (key, val, setVal) => { if (!val.trim()) return; setPb(key, [...(form.playbook[key] || []), val.trim()]); setVal('') }
   const removeItem = (key, i) => setPb(key, form.playbook[key].filter((_, idx) => idx !== i))
 
   const save = async () => {
-    if (!form.name.trim()) return
-    setSaving(true)
+    if (!form.name.trim()) { setNameErr(true); return }
+    setSaving(true); setSaveErr('')
     try {
-      isEdit ? await api.put(`/strategies/${strategy.id}`, form) : await api.post('/strategies', form)
+      isEdit
+        ? await api.put(`/strategies/${strategy.id}`, form)
+        : await api.post('/strategies', form)
       onSaved()
       onClose()
-    } catch (e) { console.error(e) }
-    finally { setSaving(false) }
+    } catch (e) {
+      setSaveErr(e?.response?.data?.detail || 'Something went wrong — please try again.')
+    } finally { setSaving(false) }
   }
+
+  // Close on Escape
+  useEffect(() => {
+    const fn = e => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', fn)
+    return () => window.removeEventListener('keydown', fn)
+  }, [onClose])
 
   return (
     <div className="sp-shade" onClick={onClose}>
       <div className="sp-editmodal" onClick={e => e.stopPropagation()}>
-        <header className="sp-mhd">
-          <span className="sp-mname">{isEdit ? `Edit: ${strategy.name}` : 'New Strategy'}</span>
+
+        {/* Header */}
+        <header className="sp-em-hd">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="sp-ico" style={{ width: 30, height: 30 }}><IcTarget /></span>
+            <span className="sp-em-title">{isEdit ? `Edit: ${strategy.name}` : 'New Strategy'}</span>
+          </div>
           <button className="sp-mx" onClick={onClose}><IcClose /></button>
         </header>
-        <div className="sp-mbody" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
 
-          {/* Name + status */}
-          <div className="sp-fld">
-            <span className="sp-fld-l">Name *</span>
-            <input className="sp-inp" value={form.name} onChange={e => set('name', e.target.value)} placeholder="e.g. EMA + S/R" />
-          </div>
-          <div className="sp-fld">
-            <span className="sp-fld-l">Status</span>
-            <div className="sp-statusrow">
-              {['Active','Testing','Retired'].map(s => (
-                <button key={s} className={`sp-statusbtn ${form.status === s ? s.toLowerCase() : ''}`} onClick={() => set('status', s)}>{s}</button>
-              ))}
-            </div>
-          </div>
+        <div className="sp-em-body">
 
-          {/* Playbook fields */}
-          <div className="sp-fld">
-            <span className="sp-fld-l">Thesis</span>
-            <textarea className="sp-inp sp-ta" value={form.playbook.thesis} onChange={e => setPb('thesis', e.target.value)} placeholder="What is the core idea behind this setup?" />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          {/* ── Section 1: Basics ── */}
+          <div className="sp-em-section">
+            <div className="sp-em-section-label">Basics</div>
+
             <div className="sp-fld">
-              <span className="sp-fld-l">Timeframe</span>
-              <input className="sp-inp" value={form.timeframe} onChange={e => set('timeframe', e.target.value)} placeholder="5m · 15m" />
+              <span className="sp-fld-l">Strategy name *</span>
+              <input className={`sp-inp${nameErr ? ' error' : ''}`}
+                value={form.name}
+                onChange={e => { set('name', e.target.value); setNameErr(false) }}
+                placeholder="e.g. EMA Pullback, Opening Drive…" />
+              {nameErr && <span style={{ fontSize: 11.5, color: 'var(--ds-red,#e05454)' }}>Name is required</span>}
             </div>
+
             <div className="sp-fld">
-              <span className="sp-fld-l">Market condition</span>
-              <input className="sp-inp" value={form.playbook.market} onChange={e => setPb('market', e.target.value)} placeholder="Trend day" />
+              <span className="sp-fld-l">Status</span>
+              <div className="sp-statusrow">
+                {['Active', 'Testing', 'Retired'].map(s => (
+                  <button key={s}
+                    className={`sp-statusbtn${form.status === s ? ' ' + s.toLowerCase() : ''}`}
+                    onClick={() => set('status', s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="sp-fld">
+                <span className="sp-fld-l">Timeframe</span>
+                <input className="sp-inp" value={form.timeframe} onChange={e => set('timeframe', e.target.value)} placeholder="5m · 15m" />
+              </div>
+              <div className="sp-fld">
+                <span className="sp-fld-l">Market condition</span>
+                <input className="sp-inp" value={form.playbook.market} onChange={e => setPb('market', e.target.value)} placeholder="Trend day" />
+              </div>
             </div>
           </div>
 
-          {/* Entry criteria */}
-          <div className="sp-fld">
-            <span className="sp-fld-l">Entry criteria</span>
-            {form.playbook.entry.map((c, i) => (
-              <div key={i} className="sp-list-item">{c}<button className="sp-list-rm" onClick={() => removeItem('entry', i)}>×</button></div>
-            ))}
-            <div className="sp-tarow">
-              <input className="sp-inp" value={newEntry} onChange={e => setNewEntry(e.target.value)}
-                placeholder="Add entry rule…" onKeyDown={e => e.key === 'Enter' && addItem('entry', newEntry, setNewEntry)} style={{ flex: 1 }} />
-              <button className="sp-ta-add" onClick={() => addItem('entry', newEntry, setNewEntry)}>+ Add</button>
-            </div>
-          </div>
+          {/* ── Section 2: Playbook ── */}
+          <div className="sp-em-section">
+            <div className="sp-em-section-label">Playbook</div>
 
-          {/* Exit rules */}
-          <div className="sp-fld">
-            <span className="sp-fld-l">Exit &amp; management</span>
-            {form.playbook.exit.map((c, i) => (
-              <div key={i} className="sp-list-item">{c}<button className="sp-list-rm" onClick={() => removeItem('exit', i)}>×</button></div>
-            ))}
-            <div className="sp-tarow">
-              <input className="sp-inp" value={newExit} onChange={e => setNewExit(e.target.value)}
-                placeholder="Add exit rule…" onKeyDown={e => e.key === 'Enter' && addItem('exit', newExit, setNewExit)} style={{ flex: 1 }} />
-              <button className="sp-ta-add" onClick={() => addItem('exit', newExit, setNewExit)}>+ Add</button>
+            <div className="sp-fld">
+              <span className="sp-fld-l">Thesis</span>
+              <textarea className="sp-inp sp-ta" value={form.playbook.thesis}
+                onChange={e => setPb('thesis', e.target.value)}
+                placeholder="What is the core idea? When does this setup work best?" />
             </div>
-          </div>
 
-          {/* Risk params */}
-          <div className="sp-fld">
-            <span className="sp-fld-l">Risk parameters</span>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-              {[['perTrade','Risk/trade','1.0% equity'],['minRR','Min R:R','1.5R'],['hold','Hold','Intraday']].map(([k,l,ph]) => (
-                <div key={k} className="sp-fld">
-                  <span className="sp-fld-l" style={{ fontSize: 10 }}>{l}</span>
-                  <input className="sp-inp" value={form.playbook.risk[k]} onChange={e => setRisk(k, e.target.value)} placeholder={ph} />
+            <div className="sp-fld">
+              <span className="sp-fld-l">Entry criteria</span>
+              {form.playbook.entry.map((c, i) => (
+                <div key={i} className="sp-list-item">
+                  <span className="sp-list-dot" />
+                  <span style={{ flex: 1, fontSize: 13 }}>{c}</span>
+                  <button className="sp-list-rm" onClick={() => removeItem('entry', i)}>×</button>
                 </div>
               ))}
+              <div className="sp-tarow">
+                <input className="sp-inp" style={{ flex: 1 }} value={newEntry}
+                  onChange={e => setNewEntry(e.target.value)}
+                  placeholder="Add entry rule…"
+                  onKeyDown={e => e.key === 'Enter' && addItem('entry', newEntry, setNewEntry)} />
+                <button className="sp-ta-add" onClick={() => addItem('entry', newEntry, setNewEntry)}>+ Add</button>
+              </div>
             </div>
-          </div>
 
-          {/* Conditions */}
-          <div className="sp-fld">
-            <span className="sp-fld-l">Best conditions</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
-              {form.playbook.conditions.map((c, i) => (
-                <span key={i} className="sp-mtag" style={{ cursor: 'pointer' }} onClick={() => removeItem('conditions', i)}>{c} ×</span>
+            <div className="sp-fld">
+              <span className="sp-fld-l">Exit &amp; management</span>
+              {form.playbook.exit.map((c, i) => (
+                <div key={i} className="sp-list-item">
+                  <span className="sp-list-dot exit" />
+                  <span style={{ flex: 1, fontSize: 13 }}>{c}</span>
+                  <button className="sp-list-rm" onClick={() => removeItem('exit', i)}>×</button>
+                </div>
               ))}
-            </div>
-            <div className="sp-tarow">
-              <input className="sp-inp" value={newCond} onChange={e => setNewCond(e.target.value)}
-                placeholder="Add condition…" onKeyDown={e => e.key === 'Enter' && addItem('conditions', newCond, setNewCond)} style={{ flex: 1 }} />
-              <button className="sp-ta-add" onClick={() => addItem('conditions', newCond, setNewCond)}>+ Add</button>
+              <div className="sp-tarow">
+                <input className="sp-inp" style={{ flex: 1 }} value={newExit}
+                  onChange={e => setNewExit(e.target.value)}
+                  placeholder="Add exit rule…"
+                  onKeyDown={e => e.key === 'Enter' && addItem('exit', newExit, setNewExit)} />
+                <button className="sp-ta-add" onClick={() => addItem('exit', newExit, setNewExit)}>+ Add</button>
+              </div>
             </div>
           </div>
 
-          {/* Avoid */}
-          <div className="sp-fld">
-            <span className="sp-fld-l">Avoid</span>
-            <input className="sp-inp" value={form.playbook.avoid} onChange={e => setPb('avoid', e.target.value)} placeholder="When NOT to trade this setup" />
+          {/* ── Section 3: Risk & Conditions ── */}
+          <div className="sp-em-section">
+            <div className="sp-em-section-label">Risk &amp; conditions</div>
+
+            <div className="sp-fld">
+              <span className="sp-fld-l">Risk parameters</span>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                {[['perTrade','Risk / trade','1.0% equity'],['minRR','Min R:R','1.5R'],['hold','Hold','Intraday']].map(([k, l, ph]) => (
+                  <div key={k} className="sp-fld">
+                    <span className="sp-fld-l" style={{ fontSize: 10 }}>{l}</span>
+                    <input className="sp-inp" value={form.playbook.risk[k]} onChange={e => setRisk(k, e.target.value)} placeholder={ph} />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="sp-fld">
+              <span className="sp-fld-l">Best conditions</span>
+              {form.playbook.conditions.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {form.playbook.conditions.map((c, i) => (
+                    <span key={i} className="sp-mtag" style={{ cursor: 'pointer', userSelect: 'none' }}
+                      onClick={() => removeItem('conditions', i)}>{c} ×</span>
+                  ))}
+                </div>
+              )}
+              <div className="sp-tarow">
+                <input className="sp-inp" style={{ flex: 1 }} value={newCond}
+                  onChange={e => setNewCond(e.target.value)}
+                  placeholder="e.g. Trend day, High volume…"
+                  onKeyDown={e => e.key === 'Enter' && addItem('conditions', newCond, setNewCond)} />
+                <button className="sp-ta-add" onClick={() => addItem('conditions', newCond, setNewCond)}>+ Add</button>
+              </div>
+            </div>
+
+            <div className="sp-fld">
+              <span className="sp-fld-l">Avoid when</span>
+              <input className="sp-inp" value={form.playbook.avoid}
+                onChange={e => setPb('avoid', e.target.value)}
+                placeholder="When NOT to trade this setup…" />
+            </div>
           </div>
         </div>
 
+        {/* Error message */}
+        {saveErr && <div className="sp-err-msg">{saveErr}</div>}
+
+        {/* Footer */}
         <footer className="sp-mft">
           <button className="sp-mbtn" onClick={onClose}>Cancel</button>
           <span className="sp-spacer" />
-          <button className="sp-mbtn sp-mbtn-primary" onClick={save} disabled={saving}>
+          <button className="sp-mbtn sp-mbtn-primary" onClick={save} disabled={saving || !form.name.trim()}>
             {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create strategy'}
           </button>
         </footer>
