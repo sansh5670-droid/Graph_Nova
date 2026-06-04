@@ -253,51 +253,74 @@ function EquityChart({ trades }) {
   const points = useMemo(() => equityPoints(trades), [trades])
   const tt = useTooltip()
   const [hov, setHov] = useState(null)
-  const HEIGHT = 260
-  const padL = 54, padR = 12, padT = 16, padB = 28
-  const W = 900
 
-  const maxV  = Math.max(0, ...points.map(p => p.cum))
-  const minDd = Math.min(0, ...points.map(p => p.dd))
-  const yMax = (maxV  || 100) * 1.1
-  const yMin = (minDd || -50) * 1.6
-  const yRange = yMax - yMin || 1
+  const HEIGHT = 280
+  const padL = 58, padR = 20, padT = 24, padB = 34
+  const W = 900
   const innerW = W - padL - padR
   const innerH = HEIGHT - padT - padB
 
-  const x = i  => padL + (i / Math.max(1, points.length - 1)) * innerW
-  const y = v  => padT + (1 - (v - yMin) / yRange) * innerH
-  const y0 = y(0)
+  const allCum = points.map(p => p.cum)
+  const maxV   = Math.max(0, ...allCum)
+  const minV   = Math.min(0, ...allCum)
+  const yMax   = maxV > 0 ? maxV * 1.18 : 500
+  const yMin   = minV < 0 ? minV * 1.35 : -100
+  const yRange = yMax - yMin || 1
+
+  const x  = i => padL + (i / Math.max(1, points.length - 1)) * innerW
+  const yv = v => padT + (1 - (v - yMin) / yRange) * innerH
+  const y0 = yv(0)
+
+  // zero position as 0–1 fraction for gradient stops
+  const zeroFrac = Math.min(1, Math.max(0, (y0 - padT) / innerH))
+  const zPct     = (zeroFrac * 100).toFixed(1) + '%'
 
   const grid = useMemo(() => {
-    const step = (yMax - yMin) / 4
-    return [0, 1, 2, 3, 4].map(i => Math.round(yMin + step * i))
+    const step = (yMax - yMin) / 5
+    return [0, 1, 2, 3, 4, 5].map(i => Math.round(yMin + step * i))
   }, [yMin, yMax])
 
-  const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(p.cum).toFixed(1)}`).join(' ')
-  const areaPath = `${linePath} L ${x(points.length - 1)} ${y0} L ${x(0)} ${y0} Z`
-  const ddPath   = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(p.dd).toFixed(1)}`).join(' ')
-  const ddArea   = `${ddPath} L ${x(points.length - 1)} ${y0} L ${x(0)} ${y0} Z`
+  const xLabels = useMemo(() => {
+    if (points.length < 2) return []
+    const count = Math.min(5, points.length)
+    return Array.from({ length: count }, (_, i) =>
+      Math.round(i * (points.length - 1) / (count - 1))
+    )
+  }, [points])
 
-  const onMove = (e) => {
+  const linePath = points.map((p, i) =>
+    `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${yv(p.cum).toFixed(1)}`
+  ).join(' ')
+
+  const areaPath = points.length > 1
+    ? `${linePath} L ${x(points.length - 1).toFixed(1)} ${y0.toFixed(1)} L ${x(0).toFixed(1)} ${y0.toFixed(1)} Z`
+    : ''
+
+  const onMove = e => {
     const rect = e.currentTarget.getBoundingClientRect()
-    const xPx = ((e.clientX - rect.left) / rect.width) * W
+    const xPx  = ((e.clientX - rect.left) / rect.width) * W
     if (xPx < padL || xPx > W - padR) { setHov(null); tt.hide(); return }
-    const idx = Math.max(0, Math.min(points.length - 1, Math.round(((xPx - padL) / innerW) * (points.length - 1))))
+    const idx = Math.max(0, Math.min(points.length - 1,
+      Math.round(((xPx - padL) / innerW) * (points.length - 1))
+    ))
     setHov(idx)
     const p = points[idx]
+    const color = p.cum >= 0 ? '#1D9E75' : '#e05454'
     tt.show(e.clientX, e.clientY, <>
       <span className="an-tt-l">{p.date}</span>
-      <div style={{ color: p.cum >= 0 ? 'var(--ds-green)' : 'var(--ds-red)' }}>Equity {signedINR(Math.round(p.cum))}</div>
-      {p.dd < 0 && <div style={{ color: 'var(--ds-red)' }}>Drawdown {signedINR(Math.round(p.dd))}</div>}
+      <div style={{ color, fontWeight: 600 }}>{signedINR(Math.round(p.cum))}</div>
+      <div style={{ color: 'var(--ds-text-sec)', fontSize: 11, marginTop: 2 }}>total after this trade</div>
     </>)
   }
 
   if (!points.length) return (
-    <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ds-text-sec)', fontSize: 13 }}>
-      No trade data
+    <div style={{ height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ds-text-sec)', fontSize: 13 }}>
+      No trade data yet
     </div>
   )
+
+  const last      = points[points.length - 1]
+  const lastColor = last.cum >= 0 ? '#1D9E75' : '#e05454'
 
   return (
     <>
@@ -306,54 +329,66 @@ function EquityChart({ trades }) {
         onMouseMove={onMove}
         onMouseLeave={() => { setHov(null); tt.hide() }}>
         <defs>
-          <linearGradient id="an-eq-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stopColor="var(--ds-green)" stopOpacity=".28" />
-            <stop offset="100%" stopColor="var(--ds-green)" stopOpacity="0"  />
+          {/* Area fill — green above zero, red below */}
+          <linearGradient id="an-area-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stopColor="#1D9E75" stopOpacity=".32" />
+            <stop offset={zPct} stopColor="#1D9E75" stopOpacity=".04" />
+            <stop offset={zPct} stopColor="#e05454" stopOpacity=".04" />
+            <stop offset="100%" stopColor="#e05454" stopOpacity=".22" />
           </linearGradient>
-          <linearGradient id="an-dd-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stopColor="var(--ds-red)" stopOpacity="0"  />
-            <stop offset="100%" stopColor="var(--ds-red)" stopOpacity=".18"/>
+          {/* Line stroke — green above zero, red below */}
+          <linearGradient id="an-line-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stopColor="#5DCAA5" />
+            <stop offset={zPct} stopColor="#1D9E75" />
+            <stop offset={zPct} stopColor="#e05454" />
+            <stop offset="100%" stopColor="#e05454" />
           </linearGradient>
         </defs>
 
-        {/* grid */}
+        {/* Grid lines + y-axis labels */}
         {grid.map((g, i) => (
           <g key={i}>
-            <line x1={padL} x2={W - padR} y1={y(g)} y2={y(g)}
-              stroke="var(--ds-border)" strokeWidth=".6" strokeDasharray={g === 0 ? '' : '2 4'} />
-            <text x={padL - 7} y={y(g) + 3} textAnchor="end"
+            <line x1={padL} x2={W - padR} y1={yv(g)} y2={yv(g)}
+              stroke={g === 0 ? 'rgba(255,255,255,.15)' : 'var(--ds-border)'}
+              strokeWidth={g === 0 ? '1' : '.5'}
+              strokeDasharray={g === 0 ? '' : '3 6'} />
+            <text x={padL - 8} y={yv(g) + 4} textAnchor="end"
               fill="var(--ds-text-sec)" fontSize="10" fontFamily="monospace">
               {compactINR(g)}
             </text>
           </g>
         ))}
 
-        {/* zero */}
-        <line x1={padL} x2={W - padR} y1={y0} y2={y0} stroke="var(--ds-text-muted)" strokeWidth=".8" />
+        {/* Area fill */}
+        {areaPath && <path d={areaPath} fill="url(#an-area-grad)" />}
 
-        {/* drawdown */}
-        <path d={ddArea} fill="url(#an-dd-fill)" />
-        <path d={ddPath} fill="none" stroke="var(--ds-red)" strokeWidth="1" opacity=".4" strokeDasharray="2 3" />
+        {/* Main line */}
+        <path d={linePath} fill="none"
+          stroke="url(#an-line-grad)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round" />
 
-        {/* equity */}
-        <path d={areaPath} fill="url(#an-eq-fill)" />
-        <path d={linePath} fill="none" stroke="var(--ds-green)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-
-        {/* hover */}
+        {/* Hover crosshair + dot */}
         {hov != null && (
           <g>
             <line x1={x(hov)} x2={x(hov)} y1={padT} y2={HEIGHT - padB}
-              stroke="var(--ds-text-muted)" strokeWidth=".6" strokeDasharray="2 3" />
-            <circle cx={x(hov)} cy={y(points[hov].cum)} r="4" fill="var(--ds-green)" stroke="var(--ds-bg)" strokeWidth="2" />
-            {points[hov].dd < 0 && (
-              <circle cx={x(hov)} cy={y(points[hov].dd)} r="3" fill="var(--ds-red)" stroke="var(--ds-bg)" strokeWidth="1.5" />
-            )}
+              stroke="var(--ds-border-strong)" strokeWidth="1" strokeDasharray="3 4" />
+            <circle cx={x(hov)} cy={yv(points[hov].cum)} r="5.5"
+              fill={points[hov].cum >= 0 ? '#1D9E75' : '#e05454'}
+              stroke="var(--ds-bg)" strokeWidth="2.5" />
           </g>
         )}
 
-        {/* x axis */}
-        {[0, Math.floor(points.length / 2), points.length - 1].map((i, k) => points[i] && (
-          <text key={k} x={x(i)} y={HEIGHT - padB + 15} textAnchor="middle"
+        {/* Always-visible last-value dot */}
+        {hov == null && (
+          <circle cx={x(points.length - 1)} cy={yv(last.cum)} r="4.5"
+            fill={lastColor} stroke="var(--ds-bg)" strokeWidth="2" />
+        )}
+
+        {/* X-axis date labels */}
+        {xLabels.map(i => points[i] && (
+          <text key={i} x={x(i)} y={HEIGHT - padB + 18} textAnchor="middle"
             fill="var(--ds-text-sec)" fontSize="10" fontFamily="monospace">
             {points[i].date.slice(5)}
           </text>
@@ -852,12 +887,14 @@ export default function Analytics() {
       {tab === 'performance' && (
         <div className="an-reveal">
           <Card
-            eyebrow="Equity"
-            title="Cumulative P&L and drawdown"
+            eyebrow="Performance"
+            title="Your P&L over time"
             sub={`${filtered.length} trades · ${range === 'All' ? 'all time' : `last ${range}`}`}
-            insight={showInsights && topSetup ? (
-              `Equity line shows your running P&L; the red shaded zone below zero is open drawdown. ` +
-              `<strong>${topSetup.label}</strong> is your top setup — focus your edge there.`
+            insight={showInsights ? (
+              filtered.length > 0
+                ? `Each point on the line is your total earnings after that trade. <strong>Green = above zero</strong>, red = below. Hover any point to see the exact amount.`
+                  + (topSetup ? ` <strong>${topSetup.label}</strong> is your best setup.` : '')
+                : `Log trades to see your P&L grow over time.`
             ) : null}
           >
             <EquityChart trades={filtered} />
