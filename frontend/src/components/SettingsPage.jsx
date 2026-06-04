@@ -177,14 +177,12 @@ function Badge({ variant = 'muted', children }) {
 
 function SectionHeader({ section }) {
   const meta = {
-    profile:       { eyebrow: 'Account', title: 'Your profile',          sub: 'Your trader card, personal details, and what others see about you.' },
+    profile:       { eyebrow: 'Account', title: 'Your profile',          sub: 'Personal details and your trading identity.' },
     security:      { eyebrow: 'Account', title: 'Account & security',    sub: 'Sign-in details, password, and active sessions.' },
     billing:       { eyebrow: 'Account', title: 'Plan & billing',        sub: 'Your subscription, payment method and past invoices.' },
     trading:       { eyebrow: 'Trading', title: 'Trading preferences',   sub: 'Defaults used in Log Trade, currency, fees, and your setup vocabulary.' },
-    risk:          { eyebrow: 'Trading', title: 'Risk rules',            sub: 'Hard limits, position sizing, and rules that keep you honest.' },
     connections:   { eyebrow: 'Trading', title: 'Connections & API',     sub: 'Brokers, integrations, and personal API access tokens.' },
     appearance:    { eyebrow: 'App',     title: 'Appearance',            sub: 'Theme, accent color, density, and chart style.' },
-    notifications: { eyebrow: 'App',     title: 'Notifications',         sub: 'Channels, per-type controls, and quiet hours.' },
     data:          { eyebrow: 'App',     title: 'Data & export',         sub: 'Export your trades, import a tradebook, and the danger zone.' },
   }
   const h = meta[section]; if (!h) return null
@@ -206,12 +204,10 @@ const SUBNAV = [
   ]},
   { group: 'Trading', items: [
     { id: 'trading',       label: 'Trading Preferences', icon: Ic.Sliders },
-    { id: 'risk',          label: 'Risk Rules',          icon: Ic.Risk },
     { id: 'connections',   label: 'Connections & API',   icon: Ic.Plug },
   ]},
   { group: 'App', items: [
     { id: 'appearance',    label: 'Appearance',          icon: Ic.Brush },
-    { id: 'notifications', label: 'Notifications',       icon: Ic.Bell },
     { id: 'data',          label: 'Data & Export',       icon: Ic.Database },
   ]},
 ]
@@ -276,52 +272,8 @@ function ProfileSection({ profile, setProfile, onSave, saving, dirty }) {
 
   return (
     <div>
-      {/* Trader card preview */}
-      <Card eyebrow="01 / Public profile" title="Trader card"
-        sub="What other GraphNova members see on your public profile page."
-        actions={<button className="st-btn ghost" style={{ fontSize: 12 }}>View public page</button>}>
-        <div className="st-pub-card">
-          <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
-            <div style={{ position: 'relative' }}>
-              <div className="st-avatar" style={{ width: 72, height: 72, fontSize: 26 }}>{initials}</div>
-              <button title="Change photo" style={{
-                position: 'absolute', bottom: -2, right: -2,
-                width: 26, height: 26, borderRadius: '50%',
-                background: 'var(--ds-surface)', border: '1px solid var(--ds-border-strong)',
-                color: 'var(--ds-text)', cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}><Ic.Camera /></button>
-            </div>
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 7 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-.02em' }}>
-                  {profile.firstName} {profile.lastName}
-                </span>
-                <Badge variant="pro">Pro</Badge>
-                <Badge variant="live"><span className="st-live-dot" style={{ width: 5, height: 5 }} /> Live</Badge>
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--ds-text-sec)', fontFamily: 'var(--ds-mono)', letterSpacing: '.03em' }}>
-                @{user.username || 'username'} · {profile.location} · trading since {profile.tradingSince}
-              </div>
-              <div style={{ fontSize: 13, color: 'var(--ds-text-sec)', lineHeight: 1.55, maxWidth: 580 }}>{profile.bio}</div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
-                {profile.markets.map(m => <Badge key={m}>{m}</Badge>)}
-                <Badge>{profile.style} trader</Badge>
-              </div>
-            </div>
-          </div>
-          <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14,
-            marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--ds-border)',
-            position: 'relative', zIndex: 1,
-          }}>
-            <TraderStatRow />
-          </div>
-        </div>
-      </Card>
-
       {/* Personal info */}
-      <Card eyebrow="02 / Personal info" title="The basics" sub="Used for your account and the trader card above.">
+      <Card eyebrow="01 / Personal info" title="The basics" sub="Your account details and display name.">
         <Row label="Email" hint="Email cannot be changed.">
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input className="st-input" value={user.email || ''} disabled />
@@ -356,7 +308,7 @@ function ProfileSection({ profile, setProfile, onSave, saving, dirty }) {
       </Card>
 
       {/* Trading identity */}
-      <Card eyebrow="03 / Trader identity" title="How you trade" sub="Shapes analytics, morning brief, and your public card.">
+      <Card eyebrow="02 / Trader identity" title="How you trade" sub="Shapes analytics and your morning brief.">
         <Row label="Markets traded" hint="Pick any that apply.">
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {['Equity', 'Options', 'Futures', 'Crypto', 'Forex', 'Commodities'].map(m => (
@@ -375,19 +327,6 @@ function ProfileSection({ profile, setProfile, onSave, saving, dirty }) {
         </Row>
       </Card>
 
-      {/* Privacy */}
-      <Card eyebrow="04 / Privacy" title="What others see">
-        <Toggle on={profile.publicProfile} onChange={v => upd('publicProfile', v)}
-          label="Public trader profile"
-          hint="Let other members find you at graphnova.app/@username." />
-        <Toggle on={profile.showPnl} onChange={v => upd('showPnl', v)}
-          label="Show P&L numbers"
-          hint="Display absolute ₹ figures on your public card. Win rate stays visible either way." />
-        <Toggle on={true} onChange={() => {}}
-          label="Show top setups" hint="Reveal your best-performing setups on the public profile." />
-        <Toggle on={false} onChange={() => {}}
-          label="Allow follow requests" hint="Let other traders subscribe to your weekly reports." />
-      </Card>
     </div>
   )
 }
@@ -1039,34 +978,6 @@ function DataSection({ username, showToast, navigate }) {
   )
 }
 
-/* ── Trader card live stats (isolated so a fetch error can't crash the page) ── */
-function TraderStatRow() {
-  const [s, setS] = useState(null)
-  useEffect(() => {
-    api.get('/stats').then(r => setS(r.data)).catch(() => {})
-  }, [])
-  const fmtPnl = (n) => n == null ? '—' : (n >= 0 ? '+₹' : '−₹') + Math.abs(Math.round(n)).toLocaleString('en-IN')
-  const items = s ? [
-    { l: 'Net P&L',       v: fmtPnl(s.total_pnl),                                up: s.total_pnl > 0 },
-    { l: 'Win Rate',      v: s.win_rate != null ? Math.round(s.win_rate) + '%' : '—', up: false },
-    { l: 'Trades',        v: s.total_trades != null ? String(s.total_trades) : '—',   up: false },
-    { l: 'Profit Factor', v: s.profit_factor != null ? s.profit_factor.toFixed(1) + '×' : '—', up: s.profit_factor > 1 },
-  ] : [
-    { l: 'Net P&L', v: '…', up: false }, { l: 'Win Rate', v: '…', up: false },
-    { l: 'Trades',  v: '…', up: false }, { l: 'Profit Factor', v: '…', up: false },
-  ]
-  return (
-    <>
-      {items.map(({ l, v, up }) => (
-        <div key={l} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <span style={{ fontSize: 9.5, color: 'var(--ds-text-sec)', textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: 'var(--ds-mono)' }}>{l}</span>
-          <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.02em', color: up ? 'var(--ds-green)' : 'var(--ds-text)' }}>{v}</span>
-        </div>
-      ))}
-    </>
-  )
-}
-
 /* ══════════════════════════════ MAIN ══════════════════════════════════ */
 export default function SettingsPage() {
   injectStStyles()
@@ -1089,8 +1000,6 @@ export default function SettingsPage() {
     style:     'Day',
     experience:'2y',
     tradingSince: 'March 2024',
-    publicProfile: true,
-    showPnl:   false,
   }
   const [profile,      setProfile]      = useState(PROFILE_INIT)
   const [profileSaved, setProfileSaved] = useState(PROFILE_INIT)
@@ -1202,14 +1111,10 @@ export default function SettingsPage() {
         return <BillingSection user={storedUser} />
       case 'trading':
         return <TradingPrefsSection capital={capital} setCapital={setCapital} saveCapital={saveCapital} capitalSaving={capitalSaving} />
-      case 'risk':
-        return <RiskSection />
       case 'connections':
         return <ConnectionsSection />
       case 'appearance':
         return <AppearanceSection />
-      case 'notifications':
-        return <NotificationsSection />
       case 'data':
         return <DataSection username={storedUser.username} showToast={showToast} navigate={navigate} />
       default:

@@ -468,11 +468,28 @@ export default function Sidebar() {
 
       {/* User card */}
       <div className="gn-sidebar-user">
-        <div className="gn-user-avatar">{initial}</div>
+        <button
+          onClick={() => navigate('/app/settings')}
+          title="Settings"
+          style={{
+            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+            display: 'contents',
+          }}
+        >
+          <div className="gn-user-avatar" style={{ cursor: 'pointer' }}>{initial}</div>
+        </button>
         <div style={{ flex: 1, overflow: 'hidden' }}>
-          <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--sb-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <button
+            onClick={() => navigate('/app/settings')}
+            style={{
+              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+              fontSize: 12, fontWeight: 500, color: 'var(--sb-text-primary)',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              display: 'block', width: '100%', textAlign: 'left',
+            }}
+          >
             {user.username || 'trader'}
-          </div>
+          </button>
           <button
             onClick={logout}
             style={{
@@ -483,24 +500,6 @@ export default function Sidebar() {
             Sign out
           </button>
         </div>
-        {/* Settings gear */}
-        <button
-          onClick={() => navigate('/app/settings')}
-          title="Settings"
-          style={{
-            background: 'none', border: 'none', padding: 4, cursor: 'pointer',
-            color: 'var(--sb-text-secondary)', borderRadius: 6, flexShrink: 0,
-            display: 'grid', placeItems: 'center',
-            transition: 'color 0.15s, background 0.15s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.color = 'var(--sb-text-primary)'; e.currentTarget.style.background = 'var(--sb-surface-2)' }}
-          onMouseLeave={e => { e.currentTarget.style.color = 'var(--sb-text-secondary)'; e.currentTarget.style.background = 'none' }}
-        >
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <circle cx="8" cy="8" r="2.5" />
-            <path d="M8 1.5v1.2M8 13.3v1.2M1.5 8h1.2M13.3 8h1.2M3.4 3.4l.85.85M11.75 11.75l.85.85M3.4 12.6l.85-.85M11.75 4.25l.85-.85" strokeLinecap="round"/>
-          </svg>
-        </button>
       </div>
     </aside>
 
