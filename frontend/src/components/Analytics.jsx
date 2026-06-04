@@ -395,7 +395,7 @@ function ColumnChart({ data }) {
 
   return (
     <>
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div style={{ display: 'flex', gap: 6, maxWidth: 520, margin: '0 auto' }}>
         {data.map((d, i) => {
           const isNeg  = d.value < 0
           const isBest = !isNeg && d.value === bestVal && d.value > 0
@@ -436,7 +436,7 @@ function ColumnChart({ data }) {
                   className="an-grow-h"
                   style={{
                     position: 'absolute',
-                    left: '12%', right: '12%',
+                    left: '25%', right: '25%',
                     ...(isNeg
                       ? { top: baselineTop, height: bH, borderRadius: '0 0 6px 6px' }
                       : { bottom: barAreaH - baselineTop, height: bH, borderRadius: '6px 6px 0 0' }
