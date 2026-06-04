@@ -180,9 +180,7 @@ function SectionHeader({ section }) {
     profile:       { eyebrow: 'Account', title: 'Your profile',          sub: 'Personal details and your trading identity.' },
     security:      { eyebrow: 'Account', title: 'Account & security',    sub: 'Sign-in details, password, and active sessions.' },
     billing:       { eyebrow: 'Account', title: 'Plan & billing',        sub: 'Your subscription, payment method and past invoices.' },
-    trading:       { eyebrow: 'Trading', title: 'Trading preferences',   sub: 'Defaults used in Log Trade, currency, fees, and your setup vocabulary.' },
     connections:   { eyebrow: 'Trading', title: 'Connections & API',     sub: 'Brokers, integrations, and personal API access tokens.' },
-    appearance:    { eyebrow: 'App',     title: 'Appearance',            sub: 'Theme, accent color, density, and chart style.' },
     data:          { eyebrow: 'App',     title: 'Data & export',         sub: 'Export your trades, import a tradebook, and the danger zone.' },
   }
   const h = meta[section]; if (!h) return null
@@ -203,11 +201,9 @@ const SUBNAV = [
     { id: 'billing',       label: 'Plan & Billing',      icon: Ic.Card },
   ]},
   { group: 'Trading', items: [
-    { id: 'trading',       label: 'Trading Preferences', icon: Ic.Sliders },
     { id: 'connections',   label: 'Connections & API',   icon: Ic.Plug },
   ]},
   { group: 'App', items: [
-    { id: 'appearance',    label: 'Appearance',          icon: Ic.Brush },
     { id: 'data',          label: 'Data & Export',       icon: Ic.Database },
   ]},
 ]
@@ -1109,12 +1105,8 @@ export default function SettingsPage() {
         )
       case 'billing':
         return <BillingSection user={storedUser} />
-      case 'trading':
-        return <TradingPrefsSection capital={capital} setCapital={setCapital} saveCapital={saveCapital} capitalSaving={capitalSaving} />
       case 'connections':
         return <ConnectionsSection />
-      case 'appearance':
-        return <AppearanceSection />
       case 'data':
         return <DataSection username={storedUser.username} showToast={showToast} navigate={navigate} />
       default:
