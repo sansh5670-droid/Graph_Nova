@@ -612,7 +612,7 @@ export default function LandingPage() {
           <div className="section-head reveal">
             <span className="kicker">Pricing</span>
             <h2 className="ltitle">Simple pricing. <span className="muted">No surprises.</span></h2>
-            <p className="lead">Start free. Upgrade when you're ready. One flat price, everything included.</p>
+            <p className="lead">One plan. Full access. No limits.</p>
           </div>
 
           <div className="reveal" style={{ maxWidth: 460, margin: '0 auto' }}>
@@ -669,8 +669,11 @@ export default function LandingPage() {
                 Get started — ₹399/mo →
               </button>
 
-              <div style={{ textAlign: 'center', fontSize: 12.5, color: '#5b606a', marginTop: -14 }}>
-                Have a discount code? You can apply it at checkout.
+              <div style={{ textAlign: 'center', marginTop: -14 }}>
+                <span style={{ fontSize: 13, color: '#1D9E75', fontWeight: 600 }}>Have a discount code?</span>
+                <span style={{ fontSize: 13, color: '#5b606a' }}> Get it for </span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#5DCAA5' }}>₹299/mo</span>
+                <span style={{ fontSize: 13, color: '#5b606a' }}> — apply at checkout.</span>
               </div>
             </div>
 
