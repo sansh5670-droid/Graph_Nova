@@ -184,25 +184,21 @@ function StatCard({ label, value, valueTone, sub, subTone, sparkline, delay = 0 
   )
 }
 
-/* small win-streak WWWW indicator */
+/* small win-streak dot indicator */
 function StreakIndicator({ count, type }) {
   if (!count || !type) return null
   const isWin = type === 'win'
   const color = isWin ? 'var(--ds-green)' : 'var(--ds-red)'
-  const soft = isWin ? 'var(--ds-green-soft)' : 'rgba(224,84,84,0.1)'
-  const letter = isWin ? 'W' : 'L'
   return (
-    <div style={{ display: 'flex', gap: 3 }}>
+    <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
       {Array.from({ length: Math.min(count, 5) }).map((_, i) => (
         <span key={i} style={{
-          width: 10, height: 14,
-          background: soft,
-          border: `1px solid ${color}`,
-          color,
-          fontSize: 9, fontWeight: 600,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          borderRadius: 2,
-        }}>{letter}</span>
+          width: 7, height: 7,
+          background: color,
+          borderRadius: '50%',
+          opacity: Math.max(0.35, 1 - i * 0.15),
+          flexShrink: 0,
+        }} />
       ))}
     </div>
   )

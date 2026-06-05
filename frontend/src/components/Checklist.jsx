@@ -170,7 +170,7 @@ function KpiStrip({ items, checked, trades }) {
 
   const cells = [
     { l: "Today's progress", v: pct + '%',              sub: `${done} of ${total} items`, tone: pct >= 80 ? 'green' : 'amber' },
-    { l: 'Current streak',   v: hasData ? '—' : '0',   sub: 'days, morning items done',  tone: 'green' },
+    { l: 'Current streak',   v: hasData ? '0' : '—',   sub: 'days, morning items done',  tone: 'green' },
     { l: 'Rules adherence',  v: hasData ? adherePct + '%' : '—', sub: hasData ? 'last 30 sessions' : 'add trades to track', tone: adherePct >= 90 ? 'green' : adherePct >= 75 ? 'amber' : 'red' },
     { l: 'Most skipped',     v: '—',                   sub: hasData ? '' : 'no data yet', tone: 'red' },
   ]
