@@ -219,12 +219,12 @@ export default function LandingPage() {
               AI Debrief now reads your charts
             </span>
             <h1 className="headline">
-              Your trades already know<br />
-              why you're losing.<br />
-              <em>Do you?</em>
+              Your best trades have a pattern.<br />
+              Most traders never find it.<br />
+              <em>You're about to.</em>
             </h1>
             <p className="sub">
-              Connect your broker. Trade normally. Graph Nova shows you what's really going on.
+              Every great trader has one thing in common — they know exactly why they win. GraphNova shows you.
             </p>
             <div className="hero-cta">
               <button className="lbtn lbtn-primary lbtn-lg" onClick={goSignup}>Get started — free</button>
