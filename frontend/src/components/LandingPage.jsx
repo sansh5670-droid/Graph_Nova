@@ -509,33 +509,42 @@ export default function LandingPage() {
               </div>
             </div>
             <div className="ana-card">
-              <h4>P&amp;L by day of week</h4>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 130, padding: '8px 0 0' }}>
+              <h4>Best &amp; worst days</h4>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 120, padding: '8px 0 0' }}>
                 {[
-                  { d: 'Mon', v: 0,     pct: 0,   pos: true  },
-                  { d: 'Tue', v: 7835,  pct: 95,  pos: true  },
-                  { d: 'Wed', v: 7500,  pct: 91,  pos: true  },
-                  { d: 'Thu', v: 2600,  pct: 40,  pos: true  },
-                  { d: 'Fri', v: -4329, pct: 52,  pos: false },
+                  { d: 'Mon', v: 0,     h: 0,  pos: true  },
+                  { d: 'Tue', v: 7835,  h: 90, pos: true  },
+                  { d: 'Wed', v: 7500,  h: 86, pos: true  },
+                  { d: 'Thu', v: 2600,  h: 38, pos: true  },
+                  { d: 'Fri', v: -4329, h: 50, pos: false },
                 ].map((b, i) => (
-                  <div key={b.d} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, height: '100%' }}>
-                    <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: b.v !== 0 ? (b.pos ? '#5DCAA5' : '#F85149') : 'transparent', fontWeight: 600 }}>
-                      {b.v !== 0 ? (b.pos ? `+₹${(b.v/1000).toFixed(1)}k` : `-₹${(Math.abs(b.v)/1000).toFixed(1)}k`) : ''}
+                  <div key={b.d} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                    {/* value label */}
+                    <span style={{
+                      fontFamily: "'JetBrains Mono',monospace", fontSize: 9.5, fontWeight: 600,
+                      color: b.v !== 0 ? (b.pos ? '#5DCAA5' : '#F85149') : 'transparent',
+                      marginBottom: 3,
+                    }}>
+                      {b.v > 0 ? `+₹${(b.v/1000).toFixed(1)}k` : b.v < 0 ? `-₹${(Math.abs(b.v)/1000).toFixed(1)}k` : ''}
                     </span>
-                    <div style={{ flex: 1, width: '100%', display: 'flex', alignItems: b.pos ? 'flex-end' : 'flex-start', position: 'relative' }}>
-                      {b.v !== 0 && (
-                        <div style={{
-                          width: '55%', margin: '0 auto',
-                          height: `${b.pct}%`,
-                          background: b.pos
-                            ? 'linear-gradient(0deg, rgba(29,158,117,0.95) 0%, rgba(93,202,165,0.6) 100%)'
-                            : 'linear-gradient(180deg, rgba(248,81,73,0.85) 0%, rgba(248,81,73,0.35) 100%)',
-                          borderRadius: b.pos ? '5px 5px 0 0' : '0 0 5px 5px',
-                          boxShadow: i === 1 ? '0 0 10px rgba(29,158,117,0.3)' : 'none',
-                        }} />
-                      )}
-                    </div>
-                    <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10.5, color: i === 1 ? 'var(--lt)' : 'var(--lt3)', fontWeight: i === 1 ? 600 : 400 }}>{b.d}</span>
+                    {/* bar */}
+                    {b.h > 0 && (
+                      <div style={{
+                        width: '52%',
+                        height: b.h,
+                        background: b.pos
+                          ? 'linear-gradient(0deg, rgba(29,158,117,0.95) 0%, rgba(93,202,165,0.55) 100%)'
+                          : 'linear-gradient(180deg, rgba(248,81,73,0.85) 0%, rgba(248,81,73,0.3) 100%)',
+                        borderRadius: b.pos ? '5px 5px 0 0' : '0 0 5px 5px',
+                        boxShadow: i === 1 ? '0 0 12px rgba(29,158,117,0.35)' : 'none',
+                      }} />
+                    )}
+                    {b.h === 0 && <div style={{ height: 3, width: '52%', background: 'rgba(255,255,255,0.08)', borderRadius: 2 }} />}
+                    {/* day label */}
+                    <span style={{
+                      fontFamily: "'JetBrains Mono',monospace", fontSize: 10.5, marginTop: 4,
+                      color: i === 1 ? '#f0f1f2' : '#5b606a', fontWeight: i === 1 ? 600 : 400,
+                    }}>{b.d}</span>
                   </div>
                 ))}
               </div>

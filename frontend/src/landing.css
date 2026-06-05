@@ -383,7 +383,7 @@
 .lp .workflow-step .ico { width: 32px; height: 32px; border-radius: 8px; background: var(--lbg2); border: 1px solid var(--lline2); display: grid; place-items: center; color: var(--lg2); margin-bottom: 20px; }
 
 /* ── Analytics ─────────────────────────────────── */
-.lp .ana-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
+.lp .ana-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
 .lp .ana-card { background: linear-gradient(180deg, var(--lbg1), #0A0E14); border: 1px solid var(--lline); border-radius: 14px; padding: 24px; }
 .lp .ana-card h4 { font-size: 13px; color: var(--lt3); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; margin-bottom: 18px; }
 .lp .ana-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-family: 'JetBrains Mono',monospace; font-size: 12px; }
