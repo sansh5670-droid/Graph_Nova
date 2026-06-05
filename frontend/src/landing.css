@@ -51,7 +51,7 @@
 .lp .ticker-item .px { color: var(--lt2); }
 .lp .ticker-item .ch.up { color: var(--lg2); }
 .lp .ticker-item .ch.down { color: var(--lr2); }
-.lp .ticker-item .arr { font-size: 10px; margin-right: -2px; }
+.lp .ticker-item .arr { font-size: 10px; margin-right: 3px; }
 @keyframes lp-tickerscroll {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
