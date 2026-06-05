@@ -26,24 +26,33 @@ export default function LandingPage() {
     const innerH = H - PADT - PADB
     const innerW = W - PADR
 
+    // Seeded deterministic RNG — same chart every render, no random choppiness
+    let _s = 0xA3F1B2C4
+    const rng = () => {
+      _s ^= _s << 13; _s ^= _s >> 17; _s ^= _s << 5
+      return (_s >>> 0) / 0xFFFFFFFF
+    }
+
     function gen(n, start) {
       let p = start; const out = []
       for (let i = 0; i < n; i++) {
-        const vol = 12 + Math.random() * 10
+        const vol = 8 + rng() * 7                        // tighter volatility → smoother
+        const drift = i < 20 ? 0.01 : i < 45 ? -0.008 : 0.035  // consolidate → dip → breakout
+        const move = (rng() - 0.5 + drift) * vol
         const open = p
-        const move = (Math.random() - .5 + .024) * vol
         const close = open + move
-        const hi = Math.max(open, close) + Math.random() * vol * .45
-        const lo = Math.min(open, close) - Math.random() * vol * .45
+        const hi = Math.max(open, close) + rng() * vol * 0.4
+        const lo = Math.min(open, close) - rng() * vol * 0.4
         out.push({ o: open, h: hi, l: lo, c: close })
         p = close
       }
       return out
     }
-    const candles = gen(70, 24050)
-    for (let i = 10; i < candles.length; i++) {
-      if (candles[i].c < candles[i - 10].c - 30) {
-        const lift = (candles[i - 10].c - candles[i].c) + 20
+    const candles = gen(70, 24090)
+    // Clamp any runaway drops — keep chart in a readable band
+    for (let i = 8; i < candles.length; i++) {
+      if (candles[i].c < candles[i - 8].c - 25) {
+        const lift = (candles[i - 8].c - candles[i].c) + 15
         candles[i].o += lift; candles[i].c += lift; candles[i].h += lift; candles[i].l += lift
       }
     }
@@ -131,11 +140,15 @@ export default function LandingPage() {
       annotRef.current.style.top = ((y(ec.l) - 20) / H * 100).toFixed(1) + '%'
     }
 
-    // Live price tick
-    let live = candles[candles.length - 1].c
-    const base = live - 182.4
+    // Live price tick — small oscillation around last close, always stays green
+    const lastClose = candles[candles.length - 1].c
+    const base = lastClose - 178.4
+    let tick = 0
     const interval = setInterval(() => {
-      live += (Math.random() - .48) * 4
+      tick++
+      // Gentle sine-wave oscillation so it always looks live but never crashes
+      const noise = Math.sin(tick * 0.7) * 2.1 + Math.sin(tick * 1.3) * 1.4
+      const live = lastClose + noise
       const diff = live - base
       const pct = (diff / base) * 100
       const sign = diff >= 0 ? '+' : ''
