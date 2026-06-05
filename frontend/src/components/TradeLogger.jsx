@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import api from '../api.js'
 import { useJournal } from '../context/JournalContext.jsx'
 import LogoMark from './LogoMark.jsx'
@@ -792,10 +792,12 @@ function CoachLine({ text, sub }) {
 /* ─── Step 1: Setup ─── */
 function Step1({ t, set }) {
   const [q, setQ] = useState('')
-  const filt = q ? INSTRUMENTS.filter(i =>
-    i.sym.toLowerCase().includes(q.toLowerCase()) ||
-    i.name.toLowerCase().includes(q.toLowerCase())
-  ) : []
+  const filt = useMemo(() =>
+    q ? INSTRUMENTS.filter(i =>
+      i.sym.toLowerCase().includes(q.toLowerCase()) ||
+      i.name.toLowerCase().includes(q.toLowerCase())
+    ) : []
+  , [q])
 
   return (
     <div className="lt-step">
@@ -1372,14 +1374,17 @@ export default function TradeLogger({ onClose }) {
     wellNote: '',
     diffNote: '',
   })
-  const set = patch => setT(prev => ({ ...prev, ...patch }))
-  const m = computeMetrics(t)
+  const set = useCallback(patch => setT(prev => ({ ...prev, ...patch })), [])
 
-  const canAdvance = (() => {
+  const m = useMemo(() => computeMetrics(t), [
+    t.entry, t.exit, t.qty, t.direction, t.stop, t.fees, t.feeCurrency, t.currency, t.usdRate
+  ])
+
+  const canAdvance = useMemo(() => {
     if (step === 0) return !!t.instrument && !!t.direction
     if (step === 1) return !!(t.entry && t.exit && t.qty)
     return true
-  })()
+  }, [step, t.instrument, t.direction, t.entry, t.exit, t.qty])
 
   const saveTrade = async () => {
     setLoading(true)
