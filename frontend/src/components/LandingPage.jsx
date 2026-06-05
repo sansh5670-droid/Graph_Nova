@@ -510,49 +510,80 @@ export default function LandingPage() {
             </div>
             <div className="ana-card">
               <h4>Best &amp; worst days</h4>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 120, padding: '8px 0 0' }}>
-                {[
-                  { d: 'Mon', v: 0,     h: 0,  pos: true  },
-                  { d: 'Tue', v: 7835,  h: 90, pos: true  },
-                  { d: 'Wed', v: 7500,  h: 86, pos: true  },
-                  { d: 'Thu', v: 2600,  h: 38, pos: true  },
-                  { d: 'Fri', v: -4329, h: 50, pos: false },
-                ].map((b, i) => (
-                  <div key={b.d} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
-                    {/* value label */}
-                    <span style={{
-                      fontFamily: "'JetBrains Mono',monospace", fontSize: 9.5, fontWeight: 600,
-                      color: b.v !== 0 ? (b.pos ? '#5DCAA5' : '#F85149') : 'transparent',
-                      marginBottom: 3,
-                    }}>
-                      {b.v > 0 ? `+₹${(b.v/1000).toFixed(1)}k` : b.v < 0 ? `-₹${(Math.abs(b.v)/1000).toFixed(1)}k` : ''}
-                    </span>
-                    {/* bar */}
-                    {b.h > 0 && (
-                      <div style={{
-                        width: '52%',
-                        height: b.h,
-                        background: b.pos
-                          ? 'linear-gradient(0deg, rgba(29,158,117,0.95) 0%, rgba(93,202,165,0.55) 100%)'
-                          : 'linear-gradient(180deg, rgba(248,81,73,0.85) 0%, rgba(248,81,73,0.3) 100%)',
-                        borderRadius: b.pos ? '5px 5px 0 0' : '0 0 5px 5px',
-                        boxShadow: i === 1 ? '0 0 12px rgba(29,158,117,0.35)' : 'none',
-                      }} />
-                    )}
-                    {b.h === 0 && <div style={{ height: 3, width: '52%', background: 'rgba(255,255,255,0.08)', borderRadius: 2 }} />}
-                    {/* day label */}
-                    <span style={{
-                      fontFamily: "'JetBrains Mono',monospace", fontSize: 10.5, marginTop: 4,
-                      color: i === 1 ? '#f0f1f2' : '#5b606a', fontWeight: i === 1 ? 600 : 400,
-                    }}>{b.d}</span>
+              {(() => {
+                const bars = [
+                  { d: 'Mon', v: 0     },
+                  { d: 'Tue', v: 7835  },
+                  { d: 'Wed', v: 7500  },
+                  { d: 'Thu', v: 2600  },
+                  { d: 'Fri', v: -4329 },
+                ]
+                const POS_H = 90   // px for tallest positive bar
+                const NEG_H = 48   // px for deepest negative bar
+                const maxPos = 7835
+                const maxNeg = 4329
+                return (
+                  <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+                    {bars.map((b, i) => {
+                      const isPos = b.v > 0
+                      const isNeg = b.v < 0
+                      const ph = isPos ? Math.round((b.v / maxPos) * POS_H) : 0
+                      const nh = isNeg ? Math.round((Math.abs(b.v) / maxNeg) * NEG_H) : 0
+                      const isBest = i === 1
+                      return (
+                        <div key={b.d} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                          {/* positive zone — bars grow up, labels sit above */}
+                          <div style={{ height: POS_H, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end' }}>
+                            {isPos && (
+                              <>
+                                <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 9.5, fontWeight: 600, color: '#5DCAA5', marginBottom: 4 }}>
+                                  +₹{(b.v/1000).toFixed(1)}k
+                                </span>
+                                <div style={{
+                                  width: '58%', height: ph,
+                                  background: 'linear-gradient(0deg, rgba(29,158,117,0.95) 0%, rgba(93,202,165,0.55) 100%)',
+                                  borderRadius: '5px 5px 0 0',
+                                  boxShadow: isBest ? '0 0 14px rgba(29,158,117,0.4)' : 'none',
+                                }} />
+                              </>
+                            )}
+                          </div>
+
+                          {/* baseline */}
+                          <div style={{ width: '100%', height: 1, background: 'rgba(255,255,255,0.15)' }} />
+
+                          {/* negative zone — bars grow down */}
+                          <div style={{ height: NEG_H, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start' }}>
+                            {isNeg && (
+                              <>
+                                <div style={{
+                                  width: '58%', height: nh,
+                                  background: 'linear-gradient(180deg, rgba(248,81,73,0.9) 0%, rgba(248,81,73,0.3) 100%)',
+                                  borderRadius: '0 0 5px 5px',
+                                }} />
+                                <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 9.5, fontWeight: 600, color: '#F85149', marginTop: 4 }}>
+                                  -₹{(Math.abs(b.v)/1000).toFixed(1)}k
+                                </span>
+                              </>
+                            )}
+                          </div>
+
+                          {/* day label */}
+                          <span style={{
+                            fontFamily: "'JetBrains Mono',monospace", fontSize: 10.5, marginTop: 6,
+                            color: isBest ? '#f0f1f2' : '#5b606a', fontWeight: isBest ? 600 : 400,
+                          }}>{b.d}</span>
+                        </div>
+                      )
+                    })}
                   </div>
-                ))}
-              </div>
+                )
+              })()}
               <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px dashed var(--lline2)', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
                 {[
-                  { l: 'Best day',  v: 'Tuesday',  c: 'var(--lg2)' },
-                  { l: 'Avoid',     v: 'Friday',   c: 'var(--lr2)' },
-                  { l: 'Win streak',v: '3 in a row',c: 'var(--lt)' },
+                  { l: 'Best day',   v: 'Tuesday',   c: 'var(--lg2)' },
+                  { l: 'Avoid',      v: 'Friday',    c: 'var(--lr2)' },
+                  { l: 'Win streak', v: '3 in a row', c: 'var(--lt)' },
                 ].map(s => (
                   <div key={s.l}>
                     <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: 'var(--lt3)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{s.l}</div>
