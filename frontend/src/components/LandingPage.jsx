@@ -589,16 +589,20 @@ export default function LandingPage() {
             <a href="#">Changelog</a>
           </div>
           <div className="col">
-            <h5>Company</h5>
-            <a href="#">About</a>
-            <a href="#">Pricing</a>
-            <a href="#">Privacy</a>
-            <a href="#">Contact</a>
+            <h5>Legal</h5>
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms of Service</a>
+            <a href="/refund">Refund Policy</a>
+            <a href="mailto:support@graphnova.co.in">Contact us</a>
           </div>
         </div>
-        <div className="foot-bottom">
+        <div className="foot-bottom" style={{ flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
           <span>© 2026 GraphNova Technologies Pvt. Ltd.</span>
-          <span className="disclaim">For educational purposes only. Past performance does not indicate future results.</span>
+          <span className="disclaim">
+            GraphNova is <strong>not a SEBI-registered investment advisor</strong> and does not provide investment advice or recommendations.
+            All content is for educational and journaling purposes only. Trading involves substantial risk of loss.
+            Past performance does not guarantee future results. Please consult a qualified financial advisor before making investment decisions.
+          </span>
         </div>
       </footer>
     </div>

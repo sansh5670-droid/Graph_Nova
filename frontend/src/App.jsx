@@ -20,6 +20,7 @@ import PricingPage from './components/PricingPage.jsx'
 import PortfoliosPage from './components/PortfoliosPage.jsx'
 import SettingsPage from './components/SettingsPage.jsx'
 import OnboardingModal from './components/OnboardingModal.jsx'
+import LegalPage from './components/LegalPage.jsx'
 
 /* ── Mobile-only topbar for pages that don't have their own ──── */
 const PAGE_TITLES = {
@@ -185,6 +186,9 @@ export default function App() {
         <Route path="/" element={<PublicRoot />} />
         <Route path="/login" element={<Login />} />
         <Route path="/pricing" element={<PricingRoute />} />
+        <Route path="/privacy" element={<LegalPage />} />
+        <Route path="/terms" element={<LegalPage />} />
+        <Route path="/refund" element={<LegalPage />} />
         <Route path="/app/*" element={<ProtectedLayout />} />
       </Routes>
     </BrowserRouter>
