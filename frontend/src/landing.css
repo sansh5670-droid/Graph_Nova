@@ -160,8 +160,8 @@
   font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase;
 }
 .lp h1.headline {
-  font-size: clamp(40px,5.4vw,72px);
-  line-height: .98; letter-spacing: -.035em;
+  font-size: clamp(36px,4.4vw,60px);
+  line-height: 1.05; letter-spacing: -.032em;
   font-weight: 700; margin-bottom: 22px;
 }
 .lp h1.headline em {

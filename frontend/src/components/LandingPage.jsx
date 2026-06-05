@@ -219,7 +219,8 @@ export default function LandingPage() {
               AI Debrief now reads your charts
             </span>
             <h1 className="headline">
-              Your best trades have a pattern.<br />
+              Your best trades<br />
+              have a pattern.<br />
               Most traders never find it.<br />
               <em>You're about to.</em>
             </h1>
