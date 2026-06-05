@@ -140,24 +140,19 @@ export default function LandingPage() {
       annotRef.current.style.top = ((y(ec.l) - 20) / H * 100).toFixed(1) + '%'
     }
 
-    // Live price tick — small oscillation around last close, always stays green
-    const lastClose = candles[candles.length - 1].c
-    const base = lastClose - 178.4
-    let tick = 0
-    const interval = setInterval(() => {
-      tick++
-      // Gentle sine-wave oscillation so it always looks live but never crashes
-      const noise = Math.sin(tick * 0.7) * 2.1 + Math.sin(tick * 1.3) * 1.4
-      const live = lastClose + noise
-      const diff = live - base
-      const pct = (diff / base) * 100
-      const sign = diff >= 0 ? '+' : ''
-      setLivePx(live.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
-      setLiveCh(`${sign}${diff.toFixed(2)} · ${sign}${pct.toFixed(2)}%`)
-      setChColor(diff >= 0 ? 'var(--lg2)' : 'var(--lr2)')
-    }, 1800)
-    return () => clearInterval(interval)
+    // No fake ticker — real price handled by the quotes effect below
   }, [])
+
+  // Sync live price display from real NIFTY 50 market data
+  useEffect(() => {
+    const nifty = quotes.find(q => q.name === 'NIFTY 50')
+    if (!nifty) return
+    setLivePx(nifty.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+    setLiveCh(
+      `${nifty.up ? '+' : ''}${nifty.change.toFixed(2)} · ${nifty.up ? '+' : ''}${nifty.change_pct.toFixed(2)}%`
+    )
+    setChColor(nifty.up ? 'var(--lg2)' : 'var(--lr2)')
+  }, [quotes])
 
   // Scroll reveal
   useEffect(() => {
