@@ -276,9 +276,9 @@ export default function LandingPage() {
       <section id="features">
         <div className="container">
           <div className="section-head reveal">
-            <span className="kicker">The four rituals</span>
-            <h2 className="ltitle">A complete loop. <span className="muted">Plan, execute, log, learn.</span></h2>
-            <p className="lead">Every product surface is built around one idea — a great trader is one who refuses to repeat a mistake. We make that ridiculously easy.</p>
+            <span className="kicker">The five rituals</span>
+            <h2 className="ltitle">A complete loop. <span className="muted">Plan, trade, log, review, improve.</span></h2>
+            <p className="lead">Every feature is built around one idea — a great trader is one who refuses to repeat a mistake. GraphNova makes that ridiculously easy.</p>
           </div>
           <div className="pillars">
             <article className="pillar reveal">
@@ -331,28 +331,33 @@ export default function LandingPage() {
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                 </div>
                 <div className="p-text">
-                  <h3>Analytics that hurt (in a good way)</h3>
-                  <p>Equity curve, win-rate by setup, P&amp;L by emotion. The truth, broken down.</p>
+                  <h3>Analytics made simple</h3>
+                  <p>See your total earnings over time, which setups make money, and your best days. No spreadsheets, no jargon.</p>
                 </div>
               </div>
               <div className="p-visual">
                 <div className="equity-preview">
                   <div className="stat-row">
-                    <div className="s"><span className="sl">Equity</span><span className="sv g">+₹1,84,320</span></div>
-                    <div className="s"><span className="sl">Win rate</span><span className="sv">62%</span></div>
-                    <div className="s"><span className="sl">Avg R</span><span className="sv g">1.74</span></div>
+                    <div className="s"><span className="sl">Total earned</span><span className="sv g">+₹21,400</span></div>
+                    <div className="s"><span className="sl">Win rate</span><span className="sv">69%</span></div>
+                    <div className="s"><span className="sl">Best trade</span><span className="sv g">+₹14k</span></div>
                   </div>
                   <svg viewBox="0 0 400 130" preserveAspectRatio="none" style={{ height: 'calc(100% - 44px)' }}>
                     <defs>
                       <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#1D9E75" stopOpacity=".35"/>
-                        <stop offset="100%" stopColor="#1D9E75" stopOpacity="0"/>
+                        <stop offset="65%" stopColor="#1D9E75" stopOpacity=".04"/>
+                        <stop offset="65%" stopColor="#e05454" stopOpacity=".04"/>
+                        <stop offset="100%" stopColor="#e05454" stopOpacity=".22"/>
                       </linearGradient>
                     </defs>
-                    <path d="M0,110 L20,108 L40,100 L60,104 L80,92 L100,86 L120,90 L140,76 L160,70 L180,72 L200,58 L220,52 L240,60 L260,44 L280,38 L300,42 L320,30 L340,24 L360,28 L380,18 L400,12 L400,130 L0,130 Z" fill="url(#eqFill)"/>
-                    <path d="M0,110 L20,108 L40,100 L60,104 L80,92 L100,86 L120,90 L140,76 L160,70 L180,72 L200,58 L220,52 L240,60 L260,44 L280,38 L300,42 L320,30 L340,24 L360,28 L380,18 L400,12" fill="none" stroke="#5DCAA5" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"/>
-                    <circle cx="400" cy="12" r="3.5" fill="#5DCAA5"/>
-                    <circle cx="400" cy="12" r="6" fill="#5DCAA5" opacity=".25"/>
+                    {/* zero line */}
+                    <line x1="0" y1="85" x2="400" y2="85" stroke="rgba(255,255,255,0.12)" strokeWidth="0.8"/>
+                    {/* dip below zero then recovery */}
+                    <path d="M0,120 L30,115 L55,100 L80,108 L110,90 L140,84 L160,88 L185,95 L200,85 L220,72 L245,58 L265,50 L285,55 L310,38 L335,28 L360,32 L385,18 L400,12 L400,130 L0,130 Z" fill="url(#eqFill)"/>
+                    <path d="M0,120 L30,115 L55,100 L80,108 L110,90 L140,84 L160,88 L185,95 L200,85 L220,72 L245,58 L265,50 L285,55 L310,38 L335,28 L360,32 L385,18 L400,12" fill="none" stroke="#5DCAA5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    <circle cx="400" cy="12" r="4" fill="#5DCAA5"/>
+                    <circle cx="400" cy="12" r="7" fill="#5DCAA5" opacity=".2"/>
                   </svg>
                 </div>
               </div>
@@ -365,7 +370,7 @@ export default function LandingPage() {
                 </div>
                 <div className="p-text">
                   <h3>End-of-day debrief</h3>
-                  <p>One click. The AI reads your day and tells you what to fix — kindly, with receipts.</p>
+                  <p>One click. The AI reads your trades against your morning plan and tells you what to fix — with receipts.</p>
                 </div>
               </div>
               <div className="p-visual">
@@ -382,6 +387,44 @@ export default function LandingPage() {
                     <span className="tg">Rule break: 1</span>
                     <span className="tg">Mood: Focused</span>
                   </div>
+                </div>
+              </div>
+            </article>
+
+            <article className="pillar reveal">
+              <div className="p-head">
+                <div className="p-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </div>
+                <div className="p-text">
+                  <h3>Pre-trade checklist</h3>
+                  <p>Four routines: pre-market, mid-session, post-market, end of week. Check them off. Build consistency over months, not luck over days.</p>
+                </div>
+              </div>
+              <div className="p-visual">
+                <div className="debrief-preview" style={{ gap: 10 }}>
+                  <div className="dtitle">Pre-market routine · 09:08 IST</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+                    {[
+                      { done: true,  text: 'Reviewed yesterday\'s key trades' },
+                      { done: true,  text: 'Identified today\'s key levels' },
+                      { done: true,  text: 'Set max loss for the session' },
+                      { done: false, text: 'Written morning plan' },
+                      { done: false, text: 'Checked news & events' },
+                    ].map((item, i) => (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5 }}>
+                        <span style={{
+                          width: 16, height: 16, borderRadius: 4, flexShrink: 0,
+                          background: item.done ? 'rgba(29,158,117,0.15)' : 'rgba(255,255,255,0.05)',
+                          border: `1px solid ${item.done ? 'rgba(29,158,117,0.5)' : 'rgba(255,255,255,0.15)'}`,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          color: '#1D9E75', fontSize: 10,
+                        }}>{item.done ? '✓' : ''}</span>
+                        <span style={{ color: item.done ? 'var(--lt)' : 'var(--lt3)', textDecoration: item.done ? 'none' : 'none' }}>{item.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 8, fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: '#1D9E75' }}>3 / 5 · 60% complete</div>
                 </div>
               </div>
             </article>
@@ -404,7 +447,7 @@ export default function LandingPage() {
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> },
               { n:'03', time:'15:45 IST', title:'Debrief', desc:'The AI reads every trade against your morning plan and tells you, gently, where you broke rules.',
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg> },
-              { n:'04', time:'weekly', title:'Understand your trades', desc:'Find the setups that work for you and the habits that cost you. Keep what works. Drop what doesn\'t.',
+              { n:'04', time:'weekly', title:'Understand your trades', desc:'See which setups made you money and which days cost you. Keep what works. Drop what doesn\'t. Plain language, no jargon.',
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> },
             ].map(s => (
               <div key={s.n} className="workflow-step">
@@ -424,12 +467,12 @@ export default function LandingPage() {
         <div className="container">
           <div className="section-head reveal">
             <span className="kicker">Analytics</span>
-            <h2 className="ltitle">Truth, broken down. <span className="muted">By instrument, setup, emotion, day.</span></h2>
-            <p className="lead">Six dashboards, zero spreadsheets. The kind of analytics that quietly change behaviour — because the numbers leave nowhere to hide.</p>
+            <h2 className="ltitle">Find the patterns. <span className="muted">Keep what pays. Drop what doesn't.</span></h2>
+            <p className="lead">Four simple views, zero spreadsheets. Plain-English charts that show exactly where you're making money and where you're giving it back — without needing a finance degree to read them.</p>
           </div>
           <div className="ana-grid reveal">
             <div className="ana-card">
-              <h4>P&amp;L by setup · last 30 sessions</h4>
+              <h4>Which setups make you money</h4>
               {[
                 { name: 'VWAP reclaim', w: 92, v: '+₹64,200', g: true },
                 { name: 'EMA bo',       w: 74, v: '+₹41,800', g: true },
@@ -445,30 +488,49 @@ export default function LandingPage() {
                 </div>
               ))}
               <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px dashed var(--lline2)', fontSize: 12.5, color: 'var(--lt3)', fontFamily: "'JetBrains Mono',monospace" }}>
-                <span style={{ color: 'var(--lg2)' }}>Insight ·</span> You make 1.6× more on VWAP reclaims than every other setup combined.
+                <span style={{ color: 'var(--lg2)' }}>Insight ·</span> VWAP reclaim made you 1.6× more than all other setups combined. Do more of that.
               </div>
             </div>
             <div className="ana-card">
-              <h4>Wins by day · last 8 weeks</h4>
-              <div className="ana-pnl-grid">
-                {['win-2','win-3','loss-1','win-1','win-2','','',
-                  'win-1','win-3','win-4','loss-2','win-2','','',
-                  'win-3','win-2','win-1','win-3','loss-1','','',
-                  'win-2','win-4','win-3','win-2','win-1','','',
-                  'loss-1','win-2','win-3','win-1','loss-2','','',
-                  'win-3','win-2','win-3','win-4','win-2','','',
-                  'win-2','win-3','win-1','win-3','win-3','','',
-                  'win-4','win-3','win-2','win-2','win-3','','',
-                ].map((cls, i) => <div key={i} className={`cell ${cls}`}></div>)}
+              <h4>P&amp;L by day of week</h4>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 130, padding: '8px 0 0' }}>
+                {[
+                  { d: 'Mon', v: 0,     pct: 0,   pos: true  },
+                  { d: 'Tue', v: 7835,  pct: 95,  pos: true  },
+                  { d: 'Wed', v: 7500,  pct: 91,  pos: true  },
+                  { d: 'Thu', v: 2600,  pct: 40,  pos: true  },
+                  { d: 'Fri', v: -4329, pct: 52,  pos: false },
+                ].map((b, i) => (
+                  <div key={b.d} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, height: '100%' }}>
+                    <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10, color: b.v !== 0 ? (b.pos ? '#5DCAA5' : '#F85149') : 'transparent', fontWeight: 600 }}>
+                      {b.v !== 0 ? (b.pos ? `+₹${(b.v/1000).toFixed(1)}k` : `-₹${(Math.abs(b.v)/1000).toFixed(1)}k`) : ''}
+                    </span>
+                    <div style={{ flex: 1, width: '100%', display: 'flex', alignItems: b.pos ? 'flex-end' : 'flex-start', position: 'relative' }}>
+                      {b.v !== 0 && (
+                        <div style={{
+                          width: '55%', margin: '0 auto',
+                          height: `${b.pct}%`,
+                          background: b.pos
+                            ? 'linear-gradient(0deg, rgba(29,158,117,0.95) 0%, rgba(93,202,165,0.6) 100%)'
+                            : 'linear-gradient(180deg, rgba(248,81,73,0.85) 0%, rgba(248,81,73,0.35) 100%)',
+                          borderRadius: b.pos ? '5px 5px 0 0' : '0 0 5px 5px',
+                          boxShadow: i === 1 ? '0 0 10px rgba(29,158,117,0.3)' : 'none',
+                        }} />
+                      )}
+                    </div>
+                    <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 10.5, color: i === 1 ? 'var(--lt)' : 'var(--lt3)', fontWeight: i === 1 ? 600 : 400 }}>{b.d}</span>
+                  </div>
+                ))}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontFamily: "'JetBrains Mono',monospace", fontSize: 10.5, color: 'var(--lt3)' }}>
-                {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => <span key={d}>{d}</span>)}
-              </div>
-              <div style={{ marginTop: 20, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-                {[{l:'Best day',v:'Wednesday',c:'var(--lg2)'},{l:'Worst day',v:'Friday',c:'var(--lr2)'},{l:'Streak',v:'7 green',c:'var(--lt)'}].map(s => (
+              <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px dashed var(--lline2)', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                {[
+                  { l: 'Best day',  v: 'Tuesday',  c: 'var(--lg2)' },
+                  { l: 'Avoid',     v: 'Friday',   c: 'var(--lr2)' },
+                  { l: 'Win streak',v: '3 in a row',c: 'var(--lt)' },
+                ].map(s => (
                   <div key={s.l}>
                     <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11, color: 'var(--lt3)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{s.l}</div>
-                    <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 18, color: s.c, fontWeight: 600 }}>{s.v}</div>
+                    <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 16, color: s.c, fontWeight: 600, marginTop: 2 }}>{s.v}</div>
                   </div>
                 ))}
               </div>
@@ -512,10 +574,12 @@ export default function LandingPage() {
           </div>
           <div className="col">
             <h5>Product</h5>
-            <a href="#features">Logger</a>
-            <a href="#features">Morning brief</a>
+            <a href="#features">Trade Logger</a>
+            <a href="#features">Morning Brief</a>
+            <a href="#features">Checklist</a>
             <a href="#features">Debrief</a>
             <a href="#analytics">Analytics</a>
+            <a href="#features">Strategies</a>
           </div>
           <div className="col">
             <h5>Resources</h5>
