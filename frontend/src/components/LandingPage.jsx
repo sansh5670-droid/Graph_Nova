@@ -615,101 +615,53 @@ export default function LandingPage() {
             <p className="lead">Start free. Upgrade when you're ready. One flat price, everything included.</p>
           </div>
 
-          <div className="reveal pricing-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, maxWidth: 780, margin: '0 auto' }}>
+          <div className="reveal" style={{ maxWidth: 460, margin: '0 auto' }}>
 
-            {/* Free */}
-            <div style={{
-              background: 'linear-gradient(180deg, #0D1117, #0A0E14)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: 16, padding: '32px 28px',
-              display: 'flex', flexDirection: 'column', gap: 24,
-            }}>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#5b606a', textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: "'JetBrains Mono',monospace", marginBottom: 10 }}>Free</div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                  <span style={{ fontSize: 40, fontWeight: 800, color: '#f0f1f2', letterSpacing: '-0.03em' }}>₹0</span>
-                  <span style={{ fontSize: 14, color: '#5b606a' }}>/month</span>
-                </div>
-                <div style={{ fontSize: 13, color: '#5b606a', marginTop: 6 }}>Up to 10 trades · forever free</div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-                {[
-                  'Trade journal (up to 10 trades)',
-                  'Dashboard & basic stats',
-                  'Morning brief',
-                  'Calendar view',
-                  'Pre-trade checklist',
-                ].map(f => (
-                  <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5, color: '#8a8f97' }}>
-                    <span style={{ width: 16, height: 16, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 9, color: '#5b606a' }}>✓</span>
-                    {f}
-                  </div>
-                ))}
-              </div>
-
-              <button onClick={goSignup} style={{
-                marginTop: 'auto', width: '100%', padding: '13px',
-                borderRadius: 10, border: '1px solid rgba(255,255,255,0.12)',
-                background: 'transparent', color: '#f0f1f2', fontSize: 14, fontWeight: 600,
-                cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
-              }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)' }}
-              >
-                Get started free
-              </button>
-            </div>
-
-            {/* Pro */}
+            {/* Pro — single card */}
             <div style={{
               background: 'linear-gradient(145deg, rgba(29,158,117,0.08), #0D1117 60%)',
               border: '1px solid rgba(29,158,117,0.35)',
-              borderRadius: 16, padding: '32px 28px',
-              display: 'flex', flexDirection: 'column', gap: 24,
+              borderRadius: 16, padding: '36px 32px',
+              display: 'flex', flexDirection: 'column', gap: 26,
               position: 'relative', overflow: 'hidden',
-              boxShadow: '0 0 40px rgba(29,158,117,0.08)',
+              boxShadow: '0 0 60px rgba(29,158,117,0.1)',
             }}>
               {/* Glow */}
-              <div style={{ position: 'absolute', top: -60, right: -60, width: 200, height: 200, borderRadius: '50%', background: 'radial-gradient(circle, rgba(29,158,117,0.12), transparent 70%)', pointerEvents: 'none' }} />
-              {/* Badge */}
-              <div style={{ position: 'absolute', top: 20, right: 20, background: 'rgba(29,158,117,0.15)', border: '1px solid rgba(29,158,117,0.4)', borderRadius: 999, padding: '3px 10px', fontSize: 11, fontWeight: 700, color: '#1D9E75', fontFamily: "'JetBrains Mono',monospace", letterSpacing: '.06em' }}>
-                MOST POPULAR
-              </div>
+              <div style={{ position: 'absolute', top: -80, right: -80, width: 260, height: 260, borderRadius: '50%', background: 'radial-gradient(circle, rgba(29,158,117,0.14), transparent 70%)', pointerEvents: 'none' }} />
 
               <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#1D9E75', textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: "'JetBrains Mono',monospace", marginBottom: 10 }}>Pro</div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                  <span style={{ fontSize: 40, fontWeight: 800, color: '#f0f1f2', letterSpacing: '-0.03em' }}>₹399</span>
-                  <span style={{ fontSize: 14, color: '#5b606a' }}>/month</span>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#1D9E75', textTransform: 'uppercase', letterSpacing: '.14em', fontFamily: "'JetBrains Mono',monospace", marginBottom: 12 }}>GraphNova Pro</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                  <span style={{ fontSize: 52, fontWeight: 800, color: '#f0f1f2', letterSpacing: '-0.04em', lineHeight: 1 }}>₹399</span>
+                  <span style={{ fontSize: 15, color: '#5b606a' }}>/month</span>
                 </div>
-                <div style={{ fontSize: 13, color: '#5b606a', marginTop: 6 }}>Cancel any time · no annual lock-in</div>
+                <div style={{ fontSize: 13.5, color: '#5b606a', marginTop: 8 }}>Cancel any time · no annual lock-in</div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 20px' }}>
                 {[
                   'Unlimited trade entries',
                   'AI coaching & debrief',
                   'Unlimited morning briefs',
-                  'Full analytics & strategies',
+                  'Full analytics',
+                  'Strategy tracking',
+                  'Calendar view',
                   'CSV & broker import',
                   'Pre/during/post checklist',
-                  'Strategy performance tracking',
-                  'Priority support',
                 ].map(f => (
-                  <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5, color: '#c8cdd4' }}>
-                    <span style={{ width: 16, height: 16, borderRadius: '50%', background: 'rgba(29,158,117,0.15)', border: '1px solid rgba(29,158,117,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 9, color: '#1D9E75' }}>✓</span>
+                  <div key={f} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#c8cdd4' }}>
+                    <span style={{ width: 15, height: 15, borderRadius: '50%', background: 'rgba(29,158,117,0.15)', border: '1px solid rgba(29,158,117,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 8, color: '#1D9E75' }}>✓</span>
                     {f}
                   </div>
                 ))}
               </div>
 
               <button onClick={goSignup} style={{
-                marginTop: 'auto', width: '100%', padding: '14px',
+                width: '100%', padding: '15px',
                 borderRadius: 10, border: 'none',
-                background: '#1D9E75', color: '#fff', fontSize: 14.5, fontWeight: 700,
+                background: '#1D9E75', color: '#fff', fontSize: 15, fontWeight: 700,
                 cursor: 'pointer', fontFamily: 'inherit',
-                boxShadow: '0 8px 24px rgba(29,158,117,0.35)', transition: 'filter .15s',
+                boxShadow: '0 8px 28px rgba(29,158,117,0.4)', transition: 'filter .15s',
               }}
                 onMouseEnter={e => { e.currentTarget.style.filter = 'brightness(1.1)' }}
                 onMouseLeave={e => { e.currentTarget.style.filter = 'none' }}
@@ -717,8 +669,8 @@ export default function LandingPage() {
                 Get started — ₹399/mo →
               </button>
 
-              <div style={{ textAlign: 'center', fontSize: 12, color: '#5b606a', marginTop: -12 }}>
-                Have a discount code? Apply at checkout.
+              <div style={{ textAlign: 'center', fontSize: 12.5, color: '#5b606a', marginTop: -14 }}>
+                Have a discount code? You can apply it at checkout.
               </div>
             </div>
 
