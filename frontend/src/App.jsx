@@ -1,26 +1,39 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { JournalProvider, useJournal } from './context/JournalContext.jsx'
 import { SidebarProvider, useSidebar } from './context/SidebarContext.jsx'
-import Login from './components/Login.jsx'
-import Sidebar from './components/Sidebar.jsx'
-import Dashboard from './components/Dashboard.jsx'
-import PastTrades from './components/PastTrades.jsx'
-import TradeLogger from './components/TradeLogger.jsx'
-import Analytics from './components/Analytics.jsx'
-import MorningBrief from './components/MorningBrief.jsx'
-import Debrief from './components/Debrief.jsx'
+
+/* ── Always loaded (tiny, needed before auth check) ── */
+import Login      from './components/Login.jsx'
 import LandingPage from './components/LandingPage.jsx'
-import SetupWizard from './components/SetupWizard.jsx'
-import CalendarPage from './components/CalendarPage.jsx'
-import Checklist from './components/Checklist.jsx'
-import StrategiesPage from './components/StrategiesPage.jsx'
-import ReferralPage from './components/ReferralPage.jsx'
-import PricingPage from './components/PricingPage.jsx'
-import PortfoliosPage from './components/PortfoliosPage.jsx'
-import SettingsPage from './components/SettingsPage.jsx'
-import OnboardingModal from './components/OnboardingModal.jsx'
-import LegalPage from './components/LegalPage.jsx'
+import LegalPage   from './components/LegalPage.jsx'
+import Sidebar     from './components/Sidebar.jsx'
+
+/* ── Lazy-loaded app pages (only fetched after login) ── */
+const Dashboard     = lazy(() => import('./components/Dashboard.jsx'))
+const PastTrades    = lazy(() => import('./components/PastTrades.jsx'))
+const TradeLogger   = lazy(() => import('./components/TradeLogger.jsx'))
+const Analytics     = lazy(() => import('./components/Analytics.jsx'))
+const MorningBrief  = lazy(() => import('./components/MorningBrief.jsx'))
+const Debrief       = lazy(() => import('./components/Debrief.jsx'))
+const SetupWizard   = lazy(() => import('./components/SetupWizard.jsx'))
+const CalendarPage  = lazy(() => import('./components/CalendarPage.jsx'))
+const Checklist     = lazy(() => import('./components/Checklist.jsx'))
+const StrategiesPage = lazy(() => import('./components/StrategiesPage.jsx'))
+const ReferralPage  = lazy(() => import('./components/ReferralPage.jsx'))
+const PricingPage   = lazy(() => import('./components/PricingPage.jsx'))
+const PortfoliosPage = lazy(() => import('./components/PortfoliosPage.jsx'))
+const SettingsPage  = lazy(() => import('./components/SettingsPage.jsx'))
+const OnboardingModal = lazy(() => import('./components/OnboardingModal.jsx'))
+
+/* ── Minimal loading fallback ── */
+function PageSpinner() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: 'var(--ds-text-muted)', fontSize: 13 }}>
+      Loading…
+    </div>
+  )
+}
 
 /* ── Mobile-only topbar for pages that don't have their own ──── */
 const PAGE_TITLES = {
@@ -140,34 +153,38 @@ function ProtectedLayout() {
   return (
     <JournalProvider>
       <SidebarProvider>
-        <OnboardingGate>
-          <div className="app-sidebar-layout">
-            <Sidebar />
-            <div className="sidebar-content">
-              <Routes>
-                <Route path="/*" element={
-                  <PlanGate>
-                    <Routes>
-                      <Route path="/"              element={<Dashboard />} />
-                      <Route path="/trades"        element={<PastTrades />} />
-                      <Route path="/log"           element={<PageLayout><TradeLogger /></PageLayout>} />
-                      <Route path="/analytics"     element={<PageLayout><Analytics /></PageLayout>} />
-                      <Route path="/morning-brief" element={<PageLayout><MorningBrief /></PageLayout>} />
-                      <Route path="/debrief"       element={<PageLayout><Debrief /></PageLayout>} />
-                      <Route path="/setup"         element={<PageLayout><SetupWizard /></PageLayout>} />
-                      <Route path="/calendar"      element={<><MobileTopbar /><CalendarPage /></>} />
-                      <Route path="/checklist"     element={<><MobileTopbar /><Checklist /></>} />
-                      <Route path="/strategies"    element={<><MobileTopbar /><StrategiesPage /></>} />
-                      <Route path="/referral"      element={<><MobileTopbar /><ReferralPage /></>} />
-                      <Route path="/portfolios"    element={<><MobileTopbar /><PortfoliosPage /></>} />
-                      <Route path="/settings"      element={<PageLayout><SettingsPage /></PageLayout>} />
-                    </Routes>
-                  </PlanGate>
-                } />
-              </Routes>
+        <Suspense fallback={<PageSpinner />}>
+          <OnboardingGate>
+            <div className="app-sidebar-layout">
+              <Sidebar />
+              <div className="sidebar-content">
+                <Routes>
+                  <Route path="/*" element={
+                    <PlanGate>
+                      <Suspense fallback={<PageSpinner />}>
+                        <Routes>
+                          <Route path="/"              element={<Dashboard />} />
+                          <Route path="/trades"        element={<PastTrades />} />
+                          <Route path="/log"           element={<PageLayout><TradeLogger /></PageLayout>} />
+                          <Route path="/analytics"     element={<PageLayout><Analytics /></PageLayout>} />
+                          <Route path="/morning-brief" element={<PageLayout><MorningBrief /></PageLayout>} />
+                          <Route path="/debrief"       element={<PageLayout><Debrief /></PageLayout>} />
+                          <Route path="/setup"         element={<PageLayout><SetupWizard /></PageLayout>} />
+                          <Route path="/calendar"      element={<><MobileTopbar /><CalendarPage /></>} />
+                          <Route path="/checklist"     element={<><MobileTopbar /><Checklist /></>} />
+                          <Route path="/strategies"    element={<><MobileTopbar /><StrategiesPage /></>} />
+                          <Route path="/referral"      element={<><MobileTopbar /><ReferralPage /></>} />
+                          <Route path="/portfolios"    element={<><MobileTopbar /><PortfoliosPage /></>} />
+                          <Route path="/settings"      element={<PageLayout><SettingsPage /></PageLayout>} />
+                        </Routes>
+                      </Suspense>
+                    </PlanGate>
+                  } />
+                </Routes>
+              </div>
             </div>
-          </div>
-        </OnboardingGate>
+          </OnboardingGate>
+        </Suspense>
       </SidebarProvider>
     </JournalProvider>
   )

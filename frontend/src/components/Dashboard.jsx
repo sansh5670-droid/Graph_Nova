@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback, useMemo, useTransition } from 'react'
-import Plot from 'react-plotly.js'
 import api from '../api.js'
 import { useJournal } from '../context/JournalContext.jsx'
 import { useSidebar } from '../context/SidebarContext.jsx'
