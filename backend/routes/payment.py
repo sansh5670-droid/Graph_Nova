@@ -45,6 +45,11 @@ class VerifyRequest(BaseModel):
     referral_code:       str = ""   # pass this back so we can credit the referrer
 
 
+class TestActivateRequest(BaseModel):
+    secret:        str
+    referral_code: str = ""
+
+
 # ── routes ─────────────────────────────────────────────────────
 @router.post("/create-order")
 def create_order(
@@ -122,8 +127,7 @@ def get_plan_status(current_user: User = Depends(get_current_user)):
 
 @router.post("/test-activate")
 def test_activate(
-    referral_code: str = "",
-    secret: str = "",
+    body: TestActivateRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -132,12 +136,12 @@ def test_activate(
     Requires TEST_SECRET env var to match. Remove before public launch.
     """
     test_secret = os.getenv("TEST_SECRET", "")
-    if not test_secret or secret != test_secret:
+    if not test_secret or body.secret != test_secret:
         raise HTTPException(403, detail="Forbidden")
 
     current_user.plan = "pro"
-    if referral_code and current_user.referred_by_id is None:
-        referrer = _referrer(referral_code, db)
+    if body.referral_code and current_user.referred_by_id is None:
+        referrer = _referrer(body.referral_code, db)
         if referrer and referrer.id != current_user.id:
             current_user.referred_by_id = referrer.id
 
