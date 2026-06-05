@@ -452,6 +452,7 @@
   .lp .workflow-step:nth-child(1), .lp .workflow-step:nth-child(2) { border-bottom: 1px solid var(--lline); }
   .lp .ana-grid { grid-template-columns: 1fr; }
   .lp .quote-grid { grid-template-columns: 1fr; }
+  .lp .pricing-grid { grid-template-columns: 1fr !important; }
   .lp .foot { grid-template-columns: 1fr 1fr; gap: 32px; }
   .lp .lnav-links { display: none; }
   .lp .hero-meta-strip { grid-template-columns: 1fr 1fr; gap: 20px; }
