@@ -276,31 +276,11 @@ export default function LandingPage() {
       <section id="features">
         <div className="container">
           <div className="section-head reveal">
-            <span className="kicker">The five rituals</span>
-            <h2 className="ltitle">A complete loop. <span className="muted">Plan, trade, log, review, improve.</span></h2>
+            <span className="kicker">The four rituals</span>
+            <h2 className="ltitle">A complete loop. <span className="muted">Plan, trade, review, improve.</span></h2>
             <p className="lead">Every feature is built around one idea — a great trader is one who refuses to repeat a mistake. GraphNova makes that ridiculously easy.</p>
           </div>
           <div className="pillars">
-            <article className="pillar reveal">
-              <div className="p-head">
-                <div className="p-icon">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                </div>
-                <div className="p-text">
-                  <h3>Conversational trade logger</h3>
-                  <p>Nine questions, thirty seconds. AI fills the structured journal so you don't have to.</p>
-                </div>
-              </div>
-              <div className="p-visual">
-                <div className="chat-preview">
-                  <div className="chat-row"><div className="chat-av">AI</div><div className="chat-bub">What did you trade?</div></div>
-                  <div className="chat-row user"><div className="chat-av">YOU</div><div className="chat-bub">BANKNIFTY 51200 CE</div></div>
-                  <div className="chat-row"><div className="chat-av">AI</div><div className="chat-bub">Long or short, and which setup?</div></div>
-                  <div className="chat-row user"><div className="chat-av">YOU</div><div className="chat-bub">Long, VWAP reclaim after 10:15</div></div>
-                </div>
-              </div>
-            </article>
-
             <article className="pillar reveal">
               <div className="p-head">
                 <div className="p-icon">
@@ -308,19 +288,56 @@ export default function LandingPage() {
                 </div>
                 <div className="p-text">
                   <h3>Morning brief</h3>
-                  <p>Write your plan in plain English. The coach challenges your bias before the bell rings.</p>
+                  <p>Five quick questions before the bell. Set your bias, key levels, and max loss — the AI challenges anything it spots.</p>
                 </div>
               </div>
               <div className="p-visual">
-                <div className="brief-preview">
-                  <span className="pl">// plan · 09:08 IST</span><br/>
-                  Watching <span className="hl">NIFTY</span> above 24,300<br/>
-                  Resistance: <span className="hl">24,380</span> · Support: <span className="rd">24,160</span><br/>
-                  Setup: VWAP reclaim, 5m close<br/>
-                  Risk/trade: <span className="hl">₹3,500</span> · Max DD: <span className="rd">₹8k</span><br/>
-                  <span className="pl">// coach</span><br/>
-                  You're 0/3 on counter-trend Fridays.<br/>
-                  Stick to the plan today.<span className="cursor"></span>
+                <div className="brief-preview" style={{ padding: 0, background: 'transparent', fontFamily: 'inherit' }}>
+                  {/* Market data strip */}
+                  <div style={{ display: 'flex', gap: 12, marginBottom: 14, padding: '8px 12px', background: 'rgba(255,255,255,0.04)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.07)' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span style={{ fontSize: 9, color: '#5b606a', textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: "'JetBrains Mono',monospace" }}>NIFTY 50</span>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: '#f0f1f2', fontFamily: "'JetBrains Mono',monospace" }}>24,319</span>
+                      <span style={{ fontSize: 10, color: '#1D9E75', fontFamily: "'JetBrains Mono',monospace" }}>▲ +0.76%</span>
+                    </div>
+                    <div style={{ width: 1, background: 'rgba(255,255,255,0.08)' }} />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <span style={{ fontSize: 9, color: '#5b606a', textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: "'JetBrains Mono',monospace" }}>BANKNIFTY</span>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: '#f0f1f2', fontFamily: "'JetBrains Mono',monospace" }}>51,205</span>
+                      <span style={{ fontSize: 10, color: '#1D9E75', fontFamily: "'JetBrains Mono',monospace" }}>▲ +0.81%</span>
+                    </div>
+                    <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+                      <span style={{ fontSize: 9, color: '#5b606a', fontFamily: "'JetBrains Mono',monospace" }}>NSE · LIVE</span>
+                      <span style={{ fontSize: 11, color: '#f0f1f2', fontFamily: "'JetBrains Mono',monospace" }}>09:08 IST</span>
+                    </div>
+                  </div>
+                  {/* Step indicator */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: '#f0f1f2' }}>Market direction</span>
+                    <span style={{ fontSize: 10, color: '#5b606a', fontFamily: "'JetBrains Mono',monospace" }}>Step 1 of 5</span>
+                  </div>
+                  <div style={{ height: 2, background: 'rgba(255,255,255,0.08)', borderRadius: 2, marginBottom: 14, overflow: 'hidden' }}>
+                    <div style={{ width: '20%', height: '100%', background: '#1D9E75', borderRadius: 2 }} />
+                  </div>
+                  <p style={{ fontSize: 12, color: '#8a8f97', marginBottom: 12 }}>Which way do you think the market will move today?</p>
+                  {/* Option cards */}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {[
+                      { label: 'Bullish', icon: '↗', active: true },
+                      { label: 'Neutral', icon: '→', active: false },
+                      { label: 'Bearish', icon: '↘', active: false },
+                    ].map(opt => (
+                      <div key={opt.label} style={{
+                        flex: 1, padding: '10px 8px', borderRadius: 8, textAlign: 'center',
+                        border: `1px solid ${opt.active ? 'rgba(29,158,117,0.6)' : 'rgba(255,255,255,0.08)'}`,
+                        background: opt.active ? 'rgba(29,158,117,0.12)' : 'rgba(255,255,255,0.03)',
+                        cursor: 'default',
+                      }}>
+                        <div style={{ fontSize: 16, marginBottom: 4, color: opt.active ? '#1D9E75' : '#5b606a' }}>{opt.icon}</div>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: opt.active ? '#1D9E75' : '#8a8f97' }}>{opt.label}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </article>
@@ -443,8 +460,8 @@ export default function LandingPage() {
             {[
               { n:'01', time:'09:08 IST', title:'Pre-market brief', desc:"Sketch the day. Levels, setups, max loss. The AI flags the bias you didn't notice you had.",
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><circle cx="12" cy="12" r="4"/></svg> },
-              { n:'02', time:'market hours', title:'Track on the fly', desc:'Closed a trade? Type one line in the chat. Graph Nova saves it, tags it, and connects it to your plan.',
-                icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> },
+              { n:'02', time:'market hours', title:'Log each trade', desc:'Closed a trade? Log it in seconds — instrument, direction, setup, emotion. It connects automatically to your morning plan.',
+                icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> },
               { n:'03', time:'15:45 IST', title:'Debrief', desc:'The AI reads every trade against your morning plan and tells you, gently, where you broke rules.',
                 icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg> },
               { n:'04', time:'weekly', title:'Understand your trades', desc:'See which setups made you money and which days cost you. Keep what works. Drop what doesn\'t. Plain language, no jargon.',
@@ -574,7 +591,6 @@ export default function LandingPage() {
           </div>
           <div className="col">
             <h5>Product</h5>
-            <a href="#features">Trade Logger</a>
             <a href="#features">Morning Brief</a>
             <a href="#features">Checklist</a>
             <a href="#features">Debrief</a>
