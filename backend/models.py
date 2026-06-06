@@ -13,10 +13,13 @@ class User(Base):
     username = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     initial_capital = Column(Float, nullable=True, default=0.0)
-    referral_code   = Column(String, unique=True, nullable=True)
-    referred_by_id  = Column(Integer, ForeignKey("users.id"), nullable=True)
-    plan            = Column(String, nullable=False, default="free")  # free | pro
-    created_at      = Column(DateTime, server_default=func.now())
+    referral_code              = Column(String, unique=True, nullable=True)
+    referred_by_id             = Column(Integer, ForeignKey("users.id"), nullable=True)
+    plan                       = Column(String, nullable=False, default="free")  # free | pro
+    razorpay_subscription_id   = Column(String, nullable=True, index=True)
+    subscription_status        = Column(String, nullable=True)  # created | authenticated | active | halted | cancelled | completed | expired
+    plan_expires_at            = Column(DateTime, nullable=True)
+    created_at                 = Column(DateTime, server_default=func.now())
     trades = relationship("Trade", back_populates="user", cascade="all, delete-orphan")
     morning_briefs = relationship("MorningBrief", back_populates="user", cascade="all, delete-orphan")
     strategies = relationship("Strategy", back_populates="user", cascade="all, delete-orphan")

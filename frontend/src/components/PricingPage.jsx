@@ -233,11 +233,11 @@ export default function PricingPage() {
           onClick={async () => {
             setActivating(true)
             try {
-              // 1. Create a Razorpay order on our server
-              const { data } = await api.post('/payment/create-order', {
+              // 1. Create a Razorpay subscription on our server
+              const { data } = await api.post('/payment/create-subscription', {
                 referral_code: codeState === 'valid' ? code : '',
               })
-              const { order_id, amount, currency, key_id } = data
+              const { subscription_id, key_id } = data
 
               // 2. Inject the Razorpay checkout script (cached after first load)
               await loadRazorpayScript()
@@ -245,29 +245,27 @@ export default function PricingPage() {
               // 3. Open the Razorpay checkout popup
               const storedUser = JSON.parse(localStorage.getItem('user') || '{}')
               const rzp = new window.Razorpay({
-                key:         key_id,
-                amount,
-                currency,
-                order_id,
-                name:        'GraphNova',
-                description: 'Pro Plan — Monthly',
-                image:       '/logo.png',   // optional — drop your logo file in /public
+                key:             key_id,
+                subscription_id, // subscriptions use subscription_id, not order_id
+                name:            'GraphNova',
+                description:     'Pro Plan — Monthly subscription',
+                image:           '/logo.png',
                 prefill: {
                   email: storedUser.email || '',
                   name:  storedUser.name  || '',
                 },
                 theme: { color: '#1D9E75' },
 
-                // 4. On successful payment, verify the signature server-side
+                // 4. After first payment, verify the signature server-side
+                //    Subsequent monthly charges are handled automatically by the webhook.
                 handler: async (response) => {
                   try {
-                    await api.post('/payment/verify', {
-                      razorpay_order_id:   response.razorpay_order_id,
-                      razorpay_payment_id: response.razorpay_payment_id,
-                      razorpay_signature:  response.razorpay_signature,
-                      referral_code:       codeState === 'valid' ? code : '',
+                    await api.post('/payment/verify-subscription', {
+                      razorpay_payment_id:      response.razorpay_payment_id,
+                      razorpay_subscription_id: response.razorpay_subscription_id,
+                      razorpay_signature:       response.razorpay_signature,
+                      referral_code:            codeState === 'valid' ? code : '',
                     })
-                    // Update cached user plan so PlanGate unlocks immediately
                     localStorage.setItem('user', JSON.stringify({ ...storedUser, plan: 'pro' }))
                     navigate('/app/')
                   } catch (verifyErr) {
@@ -279,7 +277,6 @@ export default function PricingPage() {
                 },
 
                 modal: {
-                  // User closed the popup without paying
                   ondismiss: () => setActivating(false),
                 },
               })
