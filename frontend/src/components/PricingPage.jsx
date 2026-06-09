@@ -77,8 +77,44 @@ export default function PricingPage() {
     }, 500)
   }
 
+  const handleSignOut = () => {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    navigate('/login')
+  }
+
   return (
     <div style={{ padding: '40px 28px', maxWidth: 560, width: '100%', margin: '0 auto' }}>
+
+      {/* ── Top bar ──────────────────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 32 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="8" fill="#1D9E75"/>
+            <polyline points="6,22 13,13 19,18 26,9" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+          </svg>
+          <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ds-text)', letterSpacing: '-0.2px' }}>
+            Graph<span style={{ color: 'var(--ds-green)' }}>Nova</span>
+          </span>
+        </div>
+        <button
+          onClick={handleSignOut}
+          style={{
+            background: 'none', border: '1px solid var(--ds-border)',
+            borderRadius: 7, padding: '6px 12px',
+            fontSize: 12, fontWeight: 500, color: 'var(--ds-text-sec)',
+            cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5,
+            transition: 'border-color 0.15s, color 0.15s',
+          }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--ds-border-strong)'; e.currentTarget.style.color = 'var(--ds-text)' }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--ds-border)'; e.currentTarget.style.color = 'var(--ds-text-sec)' }}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign out
+        </button>
+      </div>
 
       {/* ── Welcome note ─────────────────────────────────────── */}
       {isNew && (
